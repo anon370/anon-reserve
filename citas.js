@@ -209,7 +209,7 @@ function fillCard() {
   }
   const price = money(service.price, business.country);
   el('total').textContent = price;
-  if (['barberia','salon','mixto'].includes(business.category) && (business.deposit_percent || (business.deposit_percent==null && business.id===pilotBusiness)) && Number(service.price)>0) {
+  if (['barberia','salon','mixto'].includes(business.category) && (business.deposit_percent || (business.deposit_percent==null && business.test_checkout && business.id===pilotBusiness)) && Number(service.price)>0) {
     const total=Math.round(Number(service.price)*100);
     const percent=business.deposit_percent ?? 100;
     const due=Math.floor((total*percent+50)/100);
@@ -348,7 +348,7 @@ el('reservar').addEventListener('submit', async event => {
   event.preventDefault();
   if (saving || !chosenStart || !business || !slots.some(s => s.start === chosenStart)) return;
   const data = {business_id: business.id, resource_id: el('recurso').value, service_id: el('servicio').value, start: chosenStart};
-  if (['barberia','salon','mixto'].includes(business.category) && (business.deposit_percent || (business.deposit_percent==null && business.id===pilotBusiness)) && Number(getService().price)>0) {
+  if (['barberia','salon','mixto'].includes(business.category) && (business.deposit_percent || (business.deposit_percent==null && business.test_checkout && business.id===pilotBusiness)) && Number(getService().price)>0) {
     data.quoted_percent=business.deposit_percent ?? 100;
     data.quoted_price=String(getService().price);
   }
@@ -368,7 +368,7 @@ el('reservar').addEventListener('submit', async event => {
     const status = {pending:'Pendiente de confirmación del negocio.', confirmed:'Confirmada por el negocio.', cancelled:'Cancelada.'};
     el('receipt-detail').textContent = [serviceName, business.name, date, timeLabel(data.start), status[booking.status]].filter(Boolean).join(' · ');
     el('booking-payment').replaceChildren();
-    if(business.test_checkout && ['barberia','salon','mixto'].includes(business.category) && (business.deposit_percent || (business.deposit_percent==null && business.id===pilotBusiness)) && Number(getService().price)>0) {
+    if(business.test_checkout && ['barberia','salon','mixto'].includes(business.category) && (business.deposit_percent || (business.deposit_percent==null && business.test_checkout && business.id===pilotBusiness)) && Number(getService().price)>0) {
       await showPayment(booking.id, null);
     }
     el('page-title').tabIndex = -1;
