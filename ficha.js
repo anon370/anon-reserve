@@ -1,3 +1,4 @@
+import {tableCart} from './mesas.js';
 import {categoryPhoto, money} from "./servicio-visual.js";
 import {bookingRatingForm} from './valoraciones.js?v=resenas-negocios';
 const base='https://octopus-app-wmb69.ondigitalocean.app/api/plataforma/';
@@ -130,7 +131,7 @@ function render(b){
    serviceGrid.append(tile);
   }
  }
- cards();if(!services.length && !products.length && !drinks.length)servicePanel.append(node('p','Este perfil todavía no tiene servicios disponibles.','sub'));
+ cards();if(!services.length && (b.table_booking || (!products.length && !drinks.length)))servicePanel.append(node('p','Este perfil todavía no tiene servicios disponibles.','sub'));
  if(services.length>4){const more=button(expanded?'Mostrar menos':'Ver todos los servicios',()=>{expanded=!expanded;cards();more.textContent=expanded?'Mostrar menos':'Ver todos los servicios';},'more');servicePanel.append(more);}
  if(services.length) {
    servicePanel.append(button('Comprar servicio',()=>{
@@ -141,6 +142,7 @@ function render(b){
      checkout(details,service.price==null?'Precio por consultar':'Total · '+formatPrice(service.price));
    },'more'));
  }
+ if(b.table_booking)for(const item of drinks)item.category ||= 'Bebidas';
  const catalog=[...products,...drinks];
  const productPanel=node('section');
  root.append(productPanel);
@@ -166,7 +168,17 @@ function render(b){
  }
  const tabs=node('div',null,'store-tabs');
  head.prepend(tabs);
+ let tableMode=false, tables=null;
+ const tablesPanel=node('section');tablesPanel.hidden=true;root.append(tablesPanel);
  function switchMode(value){
+   tableMode=value==='tables';
+   tablesPanel.hidden=!tableMode;
+   tables?.setVisible(tableMode || (value===true && (basket.size>0 || tables.hasTable())));
+   if(tableMode){
+     productPanel.hidden=true;servicePanel.hidden=true;
+     for(const tab of tabs.children)tab.setAttribute('aria-pressed',String(tab.dataset.mode==='tables'));
+     tables.updateFooter();return;
+   }
    productMode=value;
    productPanel.hidden=!value;
    servicePanel.hidden=!!value;
@@ -174,6 +186,9 @@ function render(b){
    updateFooter();
  }
  function updateFooter(){
+   if(tables && (tableMode || (productMode && (basket.size || tables.hasTable())))){
+     tables.setVisible(true);tables.updateFooter();return;
+   }
    if(!productMode){showAction();return;}
    foot.replaceChildren();foot.hidden=!basket.size;
    if(!basket.size)return;
@@ -200,8 +215,13 @@ function render(b){
    tab.dataset.mode=mode;tabs.append(tab);
  }
  if(b.description?.trim())tabs.append(button('Nosotros',()=>modal('Nosotros',[node('p',b.description)]),'pill'));
- if(services.length)addTab('Servicios','services');
+ if(services.length || b.table_booking)addTab('Servicios','services');
  if(!pro || catalog.length)addTab('Productos','products');
+ if(b.table_booking){
+   tables=tableCart({business:b,panel:tablesPanel,foot,basket,saveBasket,read,modal,node,button,img,
+     chooseTables:()=>switchMode('tables'),seeProducts:()=>switchMode(true)});
+   const tab=button('Mesas',()=>switchMode('tables'));tab.dataset.mode='tables';tabs.append(tab);
+ }
  const filters=node('div',null,'store-filters'),grid=node('div',null,'grid');
  productPanel.append(filters,grid);
  function openProduct(item){
@@ -246,7 +266,7 @@ function render(b){
    filters.hidden=true;
    productPanel.append(node('p','Todavía no hay productos publicados.','sub'));
  }
- switchMode(productMode);
+ switchMode(tables && (!services.length || location.hash==='#mesas')?'tables':productMode);
  const sections=node('div',null,'catalog-sections');
  function section(label,items,empty,icon){
    if(!items.length)return;
