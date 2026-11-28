@@ -348,6 +348,8 @@ el('reservar').addEventListener('submit', async event => {
     const date = new Intl.DateTimeFormat('es-DO', {dateStyle:'long', timeZone:business.timezone}).format(new Date(data.start));
     const status = {pending:'Pendiente de confirmación del negocio.', confirmed:'Confirmada por el negocio.', cancelled:'Cancelada.'};
     el('receipt-detail').textContent = [serviceName, business.name, date, timeLabel(data.start), status[booking.status]].filter(Boolean).join(' · ');
+    el('booking-payment').replaceChildren();
+    if(business.id === pilotBusiness && business.country === 'US') void showPayment(booking.id);
     el('page-title').tabIndex = -1;
     el('page-title').focus();
   } catch (error) {
@@ -360,7 +362,37 @@ el('reservar').addEventListener('submit', async event => {
   }
 });
 
+const pilotBusiness = '50cbca94-edf9-4588-92c5-e56490313e27';
+async function showPayment(id, sessionId) {
+  const box = el('booking-payment');
+  box.replaceChildren();
+  const path = 'bookings/' + encodeURIComponent(id) + '/test-checkout/';
+  try {
+    const quote = await api(path + (sessionId ? '?session=' + encodeURIComponent(sessionId) : ''));
+    const amount = 'US$' + (quote.cents / 100).toFixed(2);
+    if (sessionId) {
+      box.append(node('p', quote.paid ? 'Pago de prueba confirmado · ' + amount : 'Pago de prueba pendiente.'));
+      return;
+    }
+    const button = node('button', 'Pagar ' + amount + ' · Prueba');
+    button.type = 'button';
+    button.onclick = async () => {
+      button.disabled = true;
+      try {
+        const result = await api(path, 'POST', {});
+        location.assign(result.url);
+      } catch (error) { notice(error.message); button.disabled = false; }
+    };
+    box.append(button);
+  } catch (error) { box.append(node('p', error.message)); }
+}
+
 const account = identity(async session => {
+  if(route.has('pago')) {
+    view('receipt','Pago de la cita');
+    await showPayment(route.get('pago'), route.get('session'));
+    return;
+  }
   if (reviewMode) { location.replace(businessURL() + '#escribir-resena'); return; }
   if (route.get('volver') === 'catalogo' && !businessId) { location.replace('./?vista=catalogo'); return; }
   if (bookingMode) await openBooking();
@@ -409,3 +441,4 @@ accessTitle();
 account.catch(error => notice(error.message)).finally(() => {
   if (document.body.dataset.view === 'loading') view('access', heading.textContent);
 });
+
