@@ -129,3 +129,14 @@ body[data-view="profile"] #sesion { display: none; }
 .profile-icon { width: 21px; height: 21px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 #profile-logout button { width: 100%; }
 #profile-logout button::before { content: '↪'; width: 21px; font-size: 21px; }
+
+#booking-payment .payment-service, #booking-payment .payment-breakdown {padding:12px;border:1px solid var(--border);border-radius:12px;background:#fff;margin:14px 0;}
+#booking-payment .payment-service {border:2px solid var(--ink);display:flex;align-items:center;gap:10px;}
+#booking-payment .payment-service img {width:64px;height:64px;object-fit:cover;border-radius:8px;}
+#booking-payment .payment-service div {flex:1;}
+#booking-payment .payment-service small, #booking-payment > small {display:block;color:var(--muted);}
+#booking-payment .payment-breakdown div, #booking-payment .payment-now {display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;}
+#booking-payment .payment-breakdown div + div {border-top:1px solid var(--border);}
+#booking-payment dd {margin:0;font-weight:600;}
+#booking-payment > button {width:100%;min-height:46px;background:var(--ink);color:#fff;border-radius:8px;}
+#booking-payment > small {text-align:center;margin:6px 0;}

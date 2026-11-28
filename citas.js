@@ -6,6 +6,7 @@ import {api, el, identity, localDay, notice, options, node, listen, bookingList,
 const route = new URLSearchParams(location.search);
 const bookingMode = route.get('paso') === 'horario' && route.has('negocio');
 const businessId = route.get('negocio');
+const tableLogin = route.get('paso')==='mesa' && !!businessId;
 const reviewMode = route.get('paso') === 'resena' && !!businessId;
 const profileURL = './citas.html?vista=perfil';
 const dayInput = el('fecha');
@@ -22,7 +23,7 @@ function businessURL() {
   if (service) params.set('servicio', service);
   return './ficha.html?' + params;
 }
-if (businessId && !bookingMode && !reviewMode) location.replace(businessURL());
+if (businessId && !bookingMode && !reviewMode && !tableLogin) location.replace(businessURL());
 if (bookingMode || reviewMode) {
   el('atras').href = businessURL();
   el('atras').setAttribute('aria-label', 'Volver a la ficha del negocio');
@@ -75,6 +76,12 @@ function renderUpcoming(bookings) {
 async function appointments() {
   const {bookings} = await api('bookings/?scope=client');
   bookingList(el('citas'), bookings, false, appointments);
+  for(const [index,booking] of bookings.entries()){
+    if(booking.receipt_available && el('citas').children[index]){
+      const link=node('a','Ver recibo');link.href='./citas.html?recibo='+encodeURIComponent(booking.id);
+      el('citas').children[index].append(link);
+    }
+  }
   renderUpcoming(bookings);
   const reviews = el('valoraciones');
   reviews.replaceChildren();
@@ -174,7 +181,7 @@ function drawSlots() {
   more.hidden = slots.length <= 4;
   more.textContent = expanded ? 'Ver menos horarios' : 'Ver más horarios';
   more.setAttribute('aria-expanded', String(expanded));
-  el('confirmar').disabled = saving || !chosenStart;
+  el('confirmar').disabled = saving || !chosenStart || (['barberia','salon','mixto'].includes(business?.category) && Number(getService()?.price)>0 && business?.deposit_percent>0 && !business.test_checkout);
 }
 
 function getService() { return business?.services.find(s => s.id === el('servicio').value); }
@@ -186,6 +193,7 @@ function fillCard() {
   el('service-terms').textContent = '';
   el('total').textContent = '';
   el('atras').href = businessURL();
+  el('confirmar').textContent='Reservar cita';
   if (!service) return;
   const fallback = categoryPhoto(service.name, service.category || business.category);
   const src = service.photo;
@@ -201,6 +209,13 @@ function fillCard() {
   }
   const price = money(service.price, business.country);
   el('total').textContent = price;
+  if (['barberia','salon','mixto'].includes(business.category) && (business.deposit_percent || (business.deposit_percent==null && business.id===pilotBusiness)) && Number(service.price)>0) {
+    const total=Math.round(Number(service.price)*100);
+    const percent=business.deposit_percent ?? 100;
+    const due=Math.floor((total*percent+50)/100);
+    el('total').textContent='Total '+price+' · Pendiente en el local '+money((total-due)/100,business.country);
+    el('confirmar').textContent='Pagar '+percent+' % · '+money(due/100,business.country)+(business.test_checkout?' (prueba)':' · pago pendiente de habilitar');
+  }
   el('service-terms').textContent = [price, service.minutes && service.minutes + ' min'].filter(Boolean).join(' · ');
 }
 
@@ -333,6 +348,10 @@ el('reservar').addEventListener('submit', async event => {
   event.preventDefault();
   if (saving || !chosenStart || !business || !slots.some(s => s.start === chosenStart)) return;
   const data = {business_id: business.id, resource_id: el('recurso').value, service_id: el('servicio').value, start: chosenStart};
+  if (['barberia','salon','mixto'].includes(business.category) && (business.deposit_percent || (business.deposit_percent==null && business.id===pilotBusiness)) && Number(getService().price)>0) {
+    data.quoted_percent=business.deposit_percent ?? 100;
+    data.quoted_price=String(getService().price);
+  }
   const signature = JSON.stringify(data);
   if (retry?.signature !== signature) retry = {signature, id: crypto.randomUUID()};
   const serviceName = getService().name;
@@ -348,6 +367,10 @@ el('reservar').addEventListener('submit', async event => {
     const date = new Intl.DateTimeFormat('es-DO', {dateStyle:'long', timeZone:business.timezone}).format(new Date(data.start));
     const status = {pending:'Pendiente de confirmación del negocio.', confirmed:'Confirmada por el negocio.', cancelled:'Cancelada.'};
     el('receipt-detail').textContent = [serviceName, business.name, date, timeLabel(data.start), status[booking.status]].filter(Boolean).join(' · ');
+    el('booking-payment').replaceChildren();
+    if(business.test_checkout && ['barberia','salon','mixto'].includes(business.category) && (business.deposit_percent || (business.deposit_percent==null && business.id===pilotBusiness)) && Number(getService().price)>0) {
+      await showPayment(booking.id, null);
+    }
     el('page-title').tabIndex = -1;
     el('page-title').focus();
   } catch (error) {
@@ -360,7 +383,92 @@ el('reservar').addEventListener('submit', async event => {
   }
 });
 
+const pilotBusiness = '50cbca94-edf9-4588-92c5-e56490313e27';
+async function showReceipt(id){
+  view('receipt','Recibo de reserva');
+  const data=await api('bookings/'+encodeURIComponent(id)+'/receipt/');
+  const box=el('booking-payment');
+  const format=cents=>money(cents/100,data.currency==='USD'?'US':'DO');
+  el('receipt-detail').textContent=[data.business,data.resource,new Date(data.start).toLocaleString('es',{timeZone:data.timezone})].join(' · ');
+  box.replaceChildren(node('p','Estado: '+({pending:'Pendiente',confirmed:'Confirmada',cancelled:'Cancelada',completed:'Completada'}[data.status]||data.status)));
+  if(data.qr){const image=node('img');image.alt='Código QR de la reserva';image.width=168;image.src=data.qr;box.append(image);}
+  for(const i of data.items)box.append(node('p',i.qty+' × '+i.name+' · '+format(i.qty*i.unit)));
+  box.append(node('p','Pagado en prueba · '+format(data.paid)),node('p','Pendiente en el local · '+format(data.remaining)));
+  if(data.items.length)box.append(node('p',data.delivered?'Pedido entregado':'Pedido por entregar'));
+  if(data.manager && !data.delivered && data.items.length && data.paid && data.status!=='cancelled'){
+    const mark=node('button','Marcar entregado');box.append(mark);
+    mark.onclick=async()=>{mark.disabled=true;try{await api('bookings/'+id+'/receipt/','POST',{});await showReceipt(id);}catch(error){notice(error.message);mark.disabled=false;}};
+  }
+  if(data.status!=='cancelled' && !data.manager && data.due_cents && !data.paid){
+    const retry=node('button','Continuar pago de prueba');box.append(retry);retry.onclick=()=>showPayment(id,null,true);
+  }
+  if(data.paid || !data.due_cents){
+    // Clear only the cart that submitted this reservation.
+    const key='anon-reserva:mesa:'+data.business_id;
+    try{const saved=JSON.parse(sessionStorage.getItem(key)||'{}');
+      if(saved.attempt===data.request_id){
+        sessionStorage.removeItem(key);
+        sessionStorage.removeItem('anon-reserva:carrito:'+JSON.stringify(['negocio',data.business_id]));
+      }
+    }catch{}
+  }
+}
+async function showPayment(id, sessionId) {
+  const box = el('booking-payment');
+  box.replaceChildren();
+  const path = 'bookings/' + encodeURIComponent(id) + '/test-checkout/';
+  try {
+    const quote = await api(path + (sessionId ? '?session=' + encodeURIComponent(sessionId) : ''));
+    const amount = 'US$' + (quote.cents / 100).toFixed(2);
+    if(quote.paid){await showReceipt(id);return;}
+    if(quote.expired){box.append(node('p','El pago de prueba ha caducado.'));return;}
+    if (sessionId) {
+      box.append(node('p', quote.paid ? 'Pago de prueba confirmado · ' + amount : 'Pago de prueba pendiente.'));
+      return;
+    }
+    const summary = quote.summary;
+    if (summary?.service) {
+      view('receipt', 'Resumen de tu cita');
+      el('receipt-detail').textContent = 'Pago de prueba · EE. UU.';
+      const format = cents => money(cents / 100, 'US');
+      const card = node('div'); card.className = 'payment-service';
+      const photo = el('service-photo').firstElementChild?.cloneNode(true) || categoryPhoto(summary.service, summary.category);
+      const name = node('div');
+      name.append(node('strong', summary.service), node('small', summary.minutes + ' min'));
+      card.append(photo, name, node('strong', format(summary.price)));
+      const breakdown = node('dl'); breakdown.className = 'payment-breakdown';
+      const rows = [['Precio del servicio', summary.price], ['Anticipo · ' + summary.percent + ' %', quote.cents],
+        [summary.category === 'barberia' ? 'Pendiente en la barbería' : 'Pendiente en el salón', summary.price - quote.cents]];
+      for (const [label, value] of rows) {
+        const line = node('div'); line.append(node('dt', label), node('dd', format(value))); breakdown.append(line);
+      }
+      const total = node('p'); total.className = 'payment-now';
+      total.append(node('strong', 'Total de prueba ahora'), node('strong', format(quote.cents)));
+      box.append(card, breakdown, total);
+    }
+    const button = node('button', 'Continuar a Stripe de prueba');
+    button.type = 'button';
+    button.onclick = async () => {
+      button.disabled = true;
+      try {
+        const result = await api(path, 'POST', {});
+        if(result.paid)await showReceipt(id);else if(result.expired)box.textContent='El pago de prueba ha caducado.';else location.assign(result.url);
+      } catch (error) { notice(error.message); button.disabled = false; }
+    };
+    box.append(button);
+    box.append(node('small', 'Simulación sin cargo'));
+  } catch (error) { box.append(node('p', error.message)); }
+}
+
 const account = identity(async session => {
+  if(tableLogin){location.replace(businessURL()+'#mesas');return;}
+  const receipt=route.get('recibo') || route.get('validar');
+  if(receipt){await showReceipt(receipt);return;}
+  if(route.has('pago')) {
+    view('receipt','Pago de la cita');
+    await showPayment(route.get('pago'), route.get('session'));
+    return;
+  }
   if (reviewMode) { location.replace(businessURL() + '#escribir-resena'); return; }
   if (route.get('volver') === 'catalogo' && !businessId) { location.replace('./?vista=catalogo'); return; }
   if (bookingMode) await openBooking();
@@ -409,3 +517,5 @@ accessTitle();
 account.catch(error => notice(error.message)).finally(() => {
   if (document.body.dataset.view === 'loading') view('access', heading.textContent);
 });
+
+
