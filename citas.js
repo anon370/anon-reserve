@@ -181,7 +181,7 @@ function drawSlots() {
   more.hidden = slots.length <= 4;
   more.textContent = expanded ? 'Ver menos horarios' : 'Ver más horarios';
   more.setAttribute('aria-expanded', String(expanded));
-  el('confirmar').disabled = saving || !chosenStart || (['barberia','salon','mixto'].includes(business?.category) && Number(getService()?.price)>0 && business?.deposit_percent>0 && !business.test_checkout);
+  el('confirmar').disabled = saving || !chosenStart || (Number(getService()?.price)>0 && business?.deposit_percent>0 && !business.test_checkout);
 }
 
 function getService() { return business?.services.find(s => s.id === el('servicio').value); }
@@ -209,7 +209,7 @@ function fillCard() {
   }
   const price = money(service.price, business.country);
   el('total').textContent = price;
-  if (['barberia','salon','mixto'].includes(business.category) && (business.deposit_percent || (business.deposit_percent==null && business.test_checkout && business.id===pilotBusiness)) && Number(service.price)>0) {
+  if ((business.deposit_percent || (business.deposit_percent==null && business.test_checkout && business.id===pilotBusiness)) && Number(service.price)>0) {
     const total=Math.round(Number(service.price)*100);
     const percent=business.deposit_percent ?? 100;
     const due=Math.floor((total*percent+50)/100);
@@ -348,7 +348,7 @@ el('reservar').addEventListener('submit', async event => {
   event.preventDefault();
   if (saving || !chosenStart || !business || !slots.some(s => s.start === chosenStart)) return;
   const data = {business_id: business.id, resource_id: el('recurso').value, service_id: el('servicio').value, start: chosenStart};
-  if (['barberia','salon','mixto'].includes(business.category) && (business.deposit_percent || (business.deposit_percent==null && business.test_checkout && business.id===pilotBusiness)) && Number(getService().price)>0) {
+  if ((business.deposit_percent || (business.deposit_percent==null && business.test_checkout && business.id===pilotBusiness)) && Number(getService().price)>0) {
     data.quoted_percent=business.deposit_percent ?? 100;
     data.quoted_price=String(getService().price);
   }
@@ -362,13 +362,14 @@ el('reservar').addEventListener('submit', async event => {
   try {
     const booking = await api('bookings/', 'POST', {...data, request_id: retry.id});
     retry = null;
-    view('receipt', 'Cita registrada');
+    const awaitingPayment = Number(booking.due_cents)>0 && !booking.paid_test;
+    view('receipt', awaitingPayment ? 'Paga el anticipo para reservar' : 'Cita registrada');
     notice('');
     const date = new Intl.DateTimeFormat('es-DO', {dateStyle:'long', timeZone:business.timezone}).format(new Date(data.start));
     const status = {pending:'Pendiente de confirmación del negocio.', confirmed:'Confirmada por el negocio.', cancelled:'Cancelada.'};
-    el('receipt-detail').textContent = [serviceName, business.name, date, timeLabel(data.start), status[booking.status]].filter(Boolean).join(' · ');
+    el('receipt-detail').textContent = [serviceName, business.name, date, timeLabel(data.start), awaitingPayment ? "Pendiente de pago del anticipo." : status[booking.status]].filter(Boolean).join(' · ');
     el('booking-payment').replaceChildren();
-    if(business.test_checkout && ['barberia','salon','mixto'].includes(business.category) && (business.deposit_percent || (business.deposit_percent==null && business.test_checkout && business.id===pilotBusiness)) && Number(getService().price)>0) {
+    if(awaitingPayment && business.test_checkout) {
       await showPayment(booking.id, null);
     }
     el('page-title').tabIndex = -1;
@@ -379,7 +380,7 @@ el('reservar').addEventListener('submit', async event => {
   } finally {
     saving = false;
     el('reservar').inert = false;
-    el('confirmar').disabled = !chosenStart;
+    el('confirmar').disabled = !chosenStart || (Number(getService()?.price)>0 && business?.deposit_percent>0 && !business.test_checkout);
   }
 });
 
@@ -438,7 +439,7 @@ async function showPayment(id, sessionId) {
       card.append(photo, name, node('strong', format(summary.price)));
       const breakdown = node('dl'); breakdown.className = 'payment-breakdown';
       const rows = [['Precio del servicio', summary.price], ['Anticipo · ' + summary.percent + ' %', quote.cents],
-        [summary.category === 'barberia' ? 'Pendiente en la barbería' : 'Pendiente en el salón', summary.price - quote.cents]];
+        [summary.category === 'barberia' ? 'Pendiente en la barbería' : 'Pendiente en el negocio', summary.price - quote.cents]];
       for (const [label, value] of rows) {
         const line = node('div'); line.append(node('dt', label), node('dd', format(value))); breakdown.append(line);
       }
@@ -517,5 +518,3 @@ accessTitle();
 account.catch(error => notice(error.message)).finally(() => {
   if (document.body.dataset.view === 'loading') view('access', heading.textContent);
 });
-
-
