@@ -498,7 +498,7 @@ eye.onclick = () => {
   eye.setAttribute('aria-pressed', String(visible));
   eye.setAttribute('aria-label', visible ? 'Ocultar contraseña' : 'Mostrar contraseña');
 };
-el('recuperar').textContent = '¿Olvidaste tu contraseña?';
+el('recuperar').textContent = 'Olvidé mi contraseña';
 access.querySelector('[type=submit]').before(el('recuperar'));
 function accessTitle() {
   const register = !el('etiqueta-nombre').hidden;
