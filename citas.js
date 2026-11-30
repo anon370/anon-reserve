@@ -14,6 +14,7 @@ const dateFormat = fields => new Intl.DateTimeFormat('es-DO', {timeZone: 'UTC', 
 const weekday = dateFormat({weekday: 'short'});
 const fullDay = dateFormat({dateStyle: 'full'});
 const month = dateFormat({month: 'long', year: 'numeric'});
+let activeCustomer;
 let business, openingDay, firstVisibleDay, slots = [], chosenStart = '';
 let slotRequest = 0, expanded = false, saving = false, retry = null;
 
@@ -124,6 +125,10 @@ function profile(session) {
       for (const item of owned) link('Editar ficha · ' + item.name, './editar-ficha.html?negocio=' + encodeURIComponent(item.id));
     }).catch(() => {});
   }
+  api('barber-finance/direct/mine/').then(({invoices})=>{
+    for (const invoice of invoices) link('Factura simulada · '+invoice.business+' · '+invoice.service,
+      './citas.html?facturaDirecta='+encodeURIComponent(invoice.id));
+  }).catch(error=>{ if(error.status!==404) console.warn('No se pudieron consultar las facturas simuladas'); });
   const purchaseBox = el('profile-purchases');
   api('purchases/').then(({purchases})=>{
     purchaseBox.append(node('p','Sin pagos realizados en la plataforma.'));
@@ -393,6 +398,81 @@ el('reservar').addEventListener('submit', async event => {
 });
 
 const pilotBusiness = '50cbca94-edf9-4588-92c5-e56490313e27';
+function renderInvoiceActions(box,invoice,format,refresh) {
+  for (const extra of invoice.extras || []) {
+    const row = node('p',extra.service__name+' · '+format(extra.price));
+    if (extra.accepted) row.append(node('span',' · Aceptado'));
+    else if (['present','started'].includes(invoice.stage)) {
+      const accept=node('button','Aceptar adicional');
+      const feedback=node('span');
+      const key=crypto.randomUUID();
+      accept.onclick=async()=>{
+        accept.disabled=true;
+        try {
+          await api('barber-finance/invoices/'+invoice.id+'/extras/','POST',{action:'accept',extra:extra.id,request_id:key});
+          await refresh();
+        } catch(error){feedback.textContent=error.message;accept.disabled=false;}
+      };
+      row.append(accept,feedback);
+    }
+    box.append(row);
+  }
+  if(invoice.invoice && invoice.due>0){
+    const total = node('strong','Saldo pendiente de la factura · '+format(invoice.due));
+    const feedback = node('p'); feedback.setAttribute('role','status');
+    const method = node('select');
+    method.setAttribute('aria-label','Tarjeta ficticia');
+    method.append(new Option('Tarjeta ficticia de prueba A','card'),new Option('Tarjeta ficticia de prueba B','card_b'),new Option('Tarjeta ficticia rechazada','decline_card'));
+    const preferenceKey = 'anon:simulated-card:'+activeCustomer;
+    if (activeCustomer) {
+      try {
+        const saved = localStorage.getItem(preferenceKey);
+        if (saved === 'card' || saved === 'card_b') {
+          method.value = saved;
+          method.selectedOptions[0].text = 'Mi tarjeta ficticia guardada';
+        }
+      } catch {}
+    }
+    const remember=node('label');
+    const check=node('input');check.type='checkbox';
+    remember.append(check,document.createTextNode(' Recordar esta tarjeta ficticia en este dispositivo'));
+    const buttons = [];
+    for(const [code,label] of [['card','Pagar el resto con tarjeta ficticia'],['select_cash','Elegir efectivo']]){
+      const button=node('button',label); button.type='button'; buttons.push(button);
+      const attemptKeys=new Map();
+      button.onclick=async()=>{
+        buttons.forEach(b=>b.disabled=true);
+        try {
+          const action=code==='card' && method.value==='decline_card' ? 'decline_card' : code;
+          if (!attemptKeys.has(action)) attemptKeys.set(action,crypto.randomUUID());
+          await api('barber-finance/invoices/'+encodeURIComponent(invoice.id)+'/','POST',{
+            action,request_id:attemptKeys.get(action),...(action==='card'?{amount:invoice.due}:{})
+          });
+          if(code==='card' && method.value!=='decline_card') {
+            if(check.checked && activeCustomer) {try {localStorage.setItem(preferenceKey,method.value);} catch {}}
+            await refresh();
+          }
+          else if(code==='card') feedback.textContent='La tarjeta ficticia fue rechazada. Puedes elegir otra.';
+          else feedback.textContent='Entrega '+format(invoice.due)+' al profesional para que confirme el efectivo.';
+        } catch(error){feedback.textContent=error.message;}
+        finally{buttons.forEach(b=>b.disabled=false);}
+      };
+    }
+    box.append(total,method,remember,...buttons,feedback);
+  }
+}
+
+async function showDirectInvoice(id) {
+  const invoice = await api('barber-finance/invoices/'+encodeURIComponent(id)+'/');
+  view('receipt','Factura simulada');
+  const format = amount=>money(amount/100,invoice.currency==='USD'?'US':'DO');
+  el('receipt-detail').textContent='Factura '+id;
+  const box=el('booking-payment');
+  box.replaceChildren(node('p','Total · '+format(invoice.total)),node('p','Pagado en prueba · '+format(invoice.paid)),
+    node('p','Saldo restante · '+format(invoice.due)));
+  renderInvoiceActions(box,invoice,format,()=>showDirectInvoice(id));
+}
+
 async function showReceipt(id){
   view('receipt','Recibo de reserva');
   const data=await api('bookings/'+encodeURIComponent(id)+'/receipt/');
@@ -403,24 +483,9 @@ async function showReceipt(id){
   if(data.qr){const image=node('img');image.alt='Código QR de la reserva';image.width=168;image.src=data.qr;box.append(image);}
   for(const i of data.items)box.append(node('p',i.qty+' × '+i.name+' · '+format(i.qty*i.unit)));
   box.append(node('p','Pagado en prueba · '+format(data.paid)),node('p',(data.finance?'Saldo restante · ':'Pendiente en el local · ')+format(data.remaining)));
-  if(data.finance?.invoice && data.finance.due>0 && !data.manager){
-    const total = node('strong','Saldo pendiente de la factura · '+format(data.finance.due));
-    const feedback = node('p'); feedback.setAttribute('role','status');
-    const buttons = [];
-    for(const [code,label] of [['card','Pagar el resto con tarjeta ficticia'],['select_cash','Elegir efectivo']]){
-      const button=node('button',label); button.type='button'; buttons.push(button);
-      const requestId=crypto.randomUUID();
-      button.onclick=async()=>{
-        buttons.forEach(b=>b.disabled=true);
-        try {
-          await api('barber-finance/invoices/'+encodeURIComponent(data.finance.id)+'/','POST',{action:code,request_id:requestId});
-          if(code==='card') await showReceipt(id);
-          else feedback.textContent='Entrega '+format(data.finance.due)+' al profesional para que confirme el efectivo.';
-        } catch(error){feedback.textContent=error.message;}
-        finally{buttons.forEach(b=>b.disabled=false);}
-      };
-    }
-    box.append(total,...buttons,feedback);
+  if (data.finance && !data.manager) {
+    const invoice = await api('barber-finance/invoices/'+encodeURIComponent(data.finance.id)+'/');
+    renderInvoiceActions(box,invoice,format,()=>showReceipt(id));
   }
   if(data.items.length)box.append(node('p',data.delivered?'Pedido entregado':'Pedido por entregar'));
   if(data.manager && !data.delivered && data.items.length && data.paid && data.status!=='cancelled'){
@@ -519,7 +584,9 @@ async function showPayment(id, sessionId) {
 }
 
 const account = identity(async session => {
+  activeCustomer = session.user?.id || session.user?.email;
   if(tableLogin){location.replace(businessURL()+'#mesas');return;}
+  if(route.has('facturaDirecta')) {await showDirectInvoice(route.get('facturaDirecta'));return;}
   if(route.has('facturaSimulada')){
     const invoice=encodeURIComponent(route.get('facturaSimulada'));
     const resolved=await api('barber-finance/invoices/'+invoice+'/receipt/');

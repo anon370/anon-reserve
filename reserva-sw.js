@@ -1,6 +1,8 @@
 self.addEventListener('push', event => {
+  let data;
+  try { data=event.data?.json(); } catch {}
   event.waitUntil(self.registration.showNotification('ANON Reserva', {
-    body: 'Tienes un aviso de reserva. Toca para ver los detalles.',
+    body: data?.kind === 'simulated-finance' ? data.body : 'Tienes un aviso de reserva. Toca para ver los detalles.',
     icon: './anon-marca.svg'
   }));
 });
