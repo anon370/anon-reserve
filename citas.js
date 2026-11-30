@@ -420,7 +420,10 @@ async function showPayment(id, sessionId) {
   const path = 'bookings/' + encodeURIComponent(id) + '/test-checkout/';
   try {
     const quote = await api(path + (sessionId ? '?session=' + encodeURIComponent(sessionId) : ''));
-    const amount = 'US$' + (quote.cents / 100).toFixed(2);
+    const simulation = quote.method === 'simulation';
+    const country = quote.currency === 'DOP' ? 'DO' : 'US';
+    const format = cents => money(cents / 100, country);
+    const amount = format(quote.cents);
     if(quote.paid){await showReceipt(id);return;}
     if(quote.expired){box.append(node('p','El pago de prueba ha caducado.'));return;}
     if (sessionId) {
@@ -430,8 +433,7 @@ async function showPayment(id, sessionId) {
     const summary = quote.summary;
     if (summary?.service) {
       view('receipt', 'Resumen de tu cita');
-      el('receipt-detail').textContent = 'Pago de prueba · EE. UU.';
-      const format = cents => money(cents / 100, 'US');
+      el('receipt-detail').textContent = simulation ? 'Pago simulado · Sin cargo real' : 'Pago de prueba · EE. UU.';
       const card = node('div'); card.className = 'payment-service';
       const photo = el('service-photo').firstElementChild?.cloneNode(true) || categoryPhoto(summary.service, summary.category);
       const name = node('div');
@@ -446,6 +448,34 @@ async function showPayment(id, sessionId) {
       const total = node('p'); total.className = 'payment-now';
       total.append(node('strong', 'Total de prueba ahora'), node('strong', format(quote.cents)));
       box.append(card, breakdown, total);
+    }
+    if (simulation) {
+      history.replaceState(null, '', './citas.html?pago=' + encodeURIComponent(id));
+      const method = node('p', 'Tarjeta de prueba ANON · No necesitas introducir datos de tarjeta.');
+      const status = node('p');
+      status.setAttribute('role', 'status');
+      const pay = node('button', 'Simular pago de ' + amount);
+      const decline = node('button', 'Probar rechazo');
+      decline.className = 'sec';
+      async function submit(decision) {
+        pay.disabled = decline.disabled = true;
+        status.textContent = '';
+        try {
+          const result = await api(path, 'POST', {simulation: decision});
+          if (result.paid) {
+            location.replace('./citas.html?recibo=' + encodeURIComponent(id));
+          } else if (result.expired) {
+            box.replaceChildren(node('p', 'La cita caducó. Elige otro horario para volver a probar.'));
+          } else {
+            status.textContent = 'Pago de prueba rechazado. Puedes volver a intentarlo.';
+          }
+        } catch (error) { status.textContent = error.message; }
+        finally { pay.disabled = decline.disabled = false; }
+      }
+      pay.onclick = () => submit('approve');
+      decline.onclick = () => submit('decline');
+      box.append(method, pay, decline, status);
+      return;
     }
     const button = node('button', 'Continuar a Stripe de prueba');
     button.type = 'button';
