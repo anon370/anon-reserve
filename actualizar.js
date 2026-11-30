@@ -86,7 +86,7 @@
     } finally { checking = false; }
   }
   // Increase this number and the same-origin version.json together for each app release.
-  const installedVersion = 2;
+  const installedVersion = 3;
   let latestVersion = installedVersion, verified = false, lookup, prepared = false;
   let statusText = 'Buscando actualizaciones…';
   const profileLinks = business

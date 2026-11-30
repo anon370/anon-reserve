@@ -331,6 +331,8 @@ async function openBooking() {
   }
   serviceSelect.disabled = serviceSelect.options.length === 1 && !!serviceSelect.value;
   options(el('recurso'), business.resources);
+  el('simulated-terms').hidden = !business.barber_finance;
+  el('accept-simulated-terms').required = Boolean(business.barber_finance);
   if (['bar', 'bar_restaurante', 'restaurante', 'cafeteria'].includes(business.category)) el('resource-label').textContent = 'Mesa';
   if (business.resources.length && (business.category === 'barberia' || business.resources.some(person=>person.photo))) showBarbers(business.resources,business.category === 'barberia');
   openingDay = localDay(business.timezone);
@@ -351,6 +353,12 @@ el('reservar').addEventListener('submit', async event => {
   if ((business.deposit_percent || (business.deposit_percent==null && business.test_checkout && business.id===pilotBusiness)) && Number(getService().price)>0) {
     data.quoted_percent=business.deposit_percent ?? 100;
     data.quoted_price=String(getService().price);
+  }
+  if (business.barber_finance) {
+    if (!el('accept-simulated-terms').checked) {notice('Acepta las condiciones de la reserva simulada.');return;}
+    const person = business.resources.find(row=>row.id===data.resource_id);
+    if (!person?.finance_linked) {notice('Este profesional todavía debe vincular su cuenta para recibir anticipos.');return;}
+    data.pilot_terms = business.barber_finance.terms;
   }
   const signature = JSON.stringify(data);
   if (retry?.signature !== signature) retry = {signature, id: crypto.randomUUID()};
@@ -391,10 +399,29 @@ async function showReceipt(id){
   const box=el('booking-payment');
   const format=cents=>money(cents/100,data.currency==='USD'?'US':'DO');
   el('receipt-detail').textContent=[data.business,data.resource,new Date(data.start).toLocaleString('es',{timeZone:data.timezone})].join(' · ');
-  box.replaceChildren(node('p','Estado: '+({pending:'Pendiente',confirmed:'Confirmada',cancelled:'Cancelada',completed:'Completada'}[data.status]||data.status)));
+  box.replaceChildren(node('p','Estado: '+({pending:'Pendiente',confirmed:'Confirmada',cancelled:'Cancelada',completed:'Completada',no_show:'No se presentó'}[data.status]||data.status)));
   if(data.qr){const image=node('img');image.alt='Código QR de la reserva';image.width=168;image.src=data.qr;box.append(image);}
   for(const i of data.items)box.append(node('p',i.qty+' × '+i.name+' · '+format(i.qty*i.unit)));
-  box.append(node('p','Pagado en prueba · '+format(data.paid)),node('p','Pendiente en el local · '+format(data.remaining)));
+  box.append(node('p','Pagado en prueba · '+format(data.paid)),node('p',(data.finance?'Saldo restante · ':'Pendiente en el local · ')+format(data.remaining)));
+  if(data.finance?.invoice && data.finance.due>0 && !data.manager){
+    const total = node('strong','Saldo pendiente de la factura · '+format(data.finance.due));
+    const feedback = node('p'); feedback.setAttribute('role','status');
+    const buttons = [];
+    for(const [code,label] of [['card','Pagar el resto con tarjeta ficticia'],['select_cash','Elegir efectivo']]){
+      const button=node('button',label); button.type='button'; buttons.push(button);
+      const requestId=crypto.randomUUID();
+      button.onclick=async()=>{
+        buttons.forEach(b=>b.disabled=true);
+        try {
+          await api('barber-finance/invoices/'+encodeURIComponent(data.finance.id)+'/','POST',{action:code,request_id:requestId});
+          if(code==='card') await showReceipt(id);
+          else feedback.textContent='Entrega '+format(data.finance.due)+' al profesional para que confirme el efectivo.';
+        } catch(error){feedback.textContent=error.message;}
+        finally{buttons.forEach(b=>b.disabled=false);}
+      };
+    }
+    box.append(total,...buttons,feedback);
+  }
   if(data.items.length)box.append(node('p',data.delivered?'Pedido entregado':'Pedido por entregar'));
   if(data.manager && !data.delivered && data.items.length && data.paid && data.status!=='cancelled'){
     const mark=node('button','Marcar entregado');box.append(mark);
@@ -493,6 +520,11 @@ async function showPayment(id, sessionId) {
 
 const account = identity(async session => {
   if(tableLogin){location.replace(businessURL()+'#mesas');return;}
+  if(route.has('facturaSimulada')){
+    const invoice=encodeURIComponent(route.get('facturaSimulada'));
+    const resolved=await api('barber-finance/invoices/'+invoice+'/receipt/');
+    await showReceipt(resolved.booking);return;
+  }
   const receipt=route.get('recibo') || route.get('validar');
   if(receipt){await showReceipt(receipt);return;}
   if(route.has('pago')) {
