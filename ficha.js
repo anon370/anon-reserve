@@ -185,6 +185,21 @@ function render(b){
    for(const tab of tabs.children)tab.setAttribute('aria-pressed',String(tab.dataset.mode===(value?'products':'services')));
    updateFooter();
  }
+ function simulatedPurchase(items) {
+   let requestId;
+   const pay=button('Confirmar pago simulado',async()=>{
+     pay.disabled=true;
+     requestId ||= crypto.randomUUID();
+     try {
+       const {api}=await import('https://octopus-app-wmb69.ondigitalocean.app/api/plataforma/ui/mercado.js');
+       const receipt=await api('simulated-catalog/'+b.id+'/checkout/','POST',{items,request_id:requestId});
+       if(!receipt.simulated)throw Error('Revisa la confirmación del pago.');
+       basket.clear();saveBasket();updateFooter();
+       modal('Recibo simulado',[node('p','Pago registrado · '+formatPrice(receipt.total/100))]);
+     } catch(error){pay.after(node('p',error.message));pay.disabled=false;}
+   },'cta');
+   return pay;
+ }
  function updateFooter(){
    if(tables && (tableMode || (productMode && (basket.size || tables.hasTable())))){
      tables.setVisible(true);tables.updateFooter();return;
@@ -208,6 +223,8 @@ function render(b){
    const total=allPriced?formatPrice(totalCents/100):'Total por confirmar';
    const totalLabel=allPriced?'Total · '+total:'Total por confirmar';
    lines.push(node('strong',totalLabel));
+   if(b.simulated_catalog_payments && allPriced && [...basket.keys()].every(i=>i.simulation_key))
+     lines.push(simulatedPurchase([...basket].map(([item,quantity])=>({key:item.simulation_key,quantity}))));
    foot.append(button('Ver carrito · '+total,()=>modal('Carrito · '+b.name,lines),'cta product-order'));
  }
  function addTab(label,mode){
@@ -295,6 +312,7 @@ function render(b){
              }catch(error){save.after(node('p',error.message));save.disabled=false;}
            });
            actions.push(save);
+           if(b.simulated_catalog_payments && item.simulation_key)actions.push(simulatedPurchase([{key:item.simulation_key,quantity:1}]));
          }
          checkout(lines,total,actions);
        }));
