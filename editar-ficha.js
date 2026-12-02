@@ -62,6 +62,11 @@ function professionalServices(parent,inventory,session,profileFields){
 async function openEditor(session){
  if(business?!session.workspaces?.some(w=>w.id===business&&w.role==='owner'):!session.independent){throw Error('Esta cuenta no tiene acceso a esa ficha.');}
  const r=await api(path),s=r.settings||{};form.replaceChildren();
+ if(r.clothing_store){
+   const {pickupDesk}=await import('https://octopus-app-wmb69.ondigitalocean.app/api/plataforma/ui/pedidos-tienda.js');
+   pickupDesk(form,business,api);
+ }
+
  const info=group(business?'Foto del negocio':'Datos públicos del profesional'),previewName=make('h2',r.display_name || s.name || (business ? session.workspaces.find(w=>w.id===business)?.name : session.user.name));
  info.append(previewName);
  const portrait=uploader(info,'Foto de portada (opcional)',s.portrait);
