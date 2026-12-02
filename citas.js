@@ -6,6 +6,7 @@ import {api, el, identity, localDay, notice, options, node, listen, bookingList,
 const route = new URLSearchParams(location.search);
 const bookingMode = route.get('paso') === 'horario' && route.has('negocio');
 const businessId = route.get('negocio');
+const clothingLogin = route.get('paso')==='ropa' && !!businessId;
 const tableLogin = route.get('paso')==='mesa' && !!businessId;
 const reviewMode = route.get('paso') === 'resena' && !!businessId;
 const profileURL = './citas.html?vista=perfil';
@@ -24,7 +25,7 @@ function businessURL() {
   if (service) params.set('servicio', service);
   return './ficha.html?' + params;
 }
-if (businessId && !bookingMode && !reviewMode && !tableLogin) location.replace(businessURL());
+if (businessId && !bookingMode && !reviewMode && !tableLogin && !clothingLogin) location.replace(businessURL());
 if (bookingMode || reviewMode) {
   el('atras').href = businessURL();
   el('atras').setAttribute('aria-label', 'Volver a la ficha del negocio');
@@ -129,9 +130,10 @@ function profile(session) {
     for (const invoice of invoices) link('Factura simulada · '+invoice.business+' · '+invoice.service,
       './citas.html?facturaDirecta='+encodeURIComponent(invoice.id));
   }).catch(error=>{ if(error.status!==404) console.warn('No se pudieron consultar las facturas simuladas'); });
+  link('Mis pedidos de ropa','./pedidos-ropa.html');
   const purchaseBox = el('profile-purchases');
   api('purchases/').then(({purchases})=>{
-    purchaseBox.append(node('p','Sin pagos realizados en la plataforma.'));
+    if(!purchases.length)purchaseBox.append(node('p','Sin compras pendientes de pago.'));
     for(const p of purchases)purchaseBox.append(node('p',p.business__name+' · '+p.name+' · '+p.currency+' '+p.amount+' · Pendiente de pago'));
   }).catch(error=>purchaseBox.append(node('p',error.message)));
   return appointments();
@@ -601,6 +603,7 @@ async function showPayment(id, sessionId) {
 
 const account = identity(async session => {
   activeCustomer = session.user?.id || session.user?.email;
+  if(clothingLogin){location.replace(businessURL()+'#carrito');return;}
   if(tableLogin){location.replace(businessURL()+'#mesas');return;}
   if(route.has('facturaDirecta')) {await showDirectInvoice(route.get('facturaDirecta'));return;}
   if(route.has('facturaSimulada')){
