@@ -133,7 +133,12 @@ function render(b){
  }
  cards();if(!services.length && (b.table_booking || (!products.length && !drinks.length)))servicePanel.append(node('p','Este perfil todavía no tiene servicios disponibles.','sub'));
  if(services.length>4){const more=button(expanded?'Mostrar menos':'Ver todos los servicios',()=>{expanded=!expanded;cards();more.textContent=expanded?'Mostrar menos':'Ver todos los servicios';},'more');servicePanel.append(more);}
- if(services.length) {
+ const salonBooking = !pro && ['salon','mixto'].includes(b.category);
+ if(salonBooking && services.length) {
+   servicePanel.append(button('Elegir profesional y reservar',()=>{
+     location.assign('./citas.html?'+new URLSearchParams({negocio:b.id,servicio:selected.id,paso:'horario'}));
+   },'more'));
+ } else if(services.length) {
    servicePanel.append(button('Comprar servicio',()=>{
      const service=selected;
      const details=[node('p',service.name||service.title)];

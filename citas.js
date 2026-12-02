@@ -186,7 +186,22 @@ function drawSlots() {
   more.hidden = slots.length <= 4;
   more.textContent = expanded ? 'Ver menos horarios' : 'Ver más horarios';
   more.setAttribute('aria-expanded', String(expanded));
-  el('confirmar').disabled = saving || !chosenStart || (Number(getService()?.price)>0 && business?.deposit_percent>0 && !business.test_checkout);
+  updatePaymentAvailability();
+}
+
+function updatePaymentAvailability() {
+  const person = business?.resources?.find(row => row.id === el('recurso').value);
+  const blocked = business?.barber_finance && person && !(person.can_accept_simulated_deposit ?? person.finance_linked);
+  const message = el('payment-availability');
+  if (message) {
+    let description = '';
+    if (blocked) description = 'El cobro simulado todavía no está habilitado para esta reserva.';
+    else if (person?.payment_recipient === 'business') description = 'El establecimiento recibe el pago simulado.';
+    else if (person?.payment_recipient === 'professional') description = 'El pago simulado lo recibe ' + person.name + '.';
+    message.textContent = description;
+    message.hidden = !description;
+  }
+  el('confirmar').disabled = Boolean(saving || !chosenStart || blocked || (Number(getService()?.price)>0 && business?.deposit_percent>0 && !business.test_checkout));
 }
 
 function getService() { return business?.services.find(s => s.id === el('servicio').value); }
@@ -339,7 +354,7 @@ async function openBooking() {
   el('simulated-terms').hidden = !business.barber_finance;
   el('accept-simulated-terms').required = Boolean(business.barber_finance);
   if (['bar', 'bar_restaurante', 'restaurante', 'cafeteria'].includes(business.category)) el('resource-label').textContent = 'Mesa';
-  if (business.resources.length && (business.category === 'barberia' || business.resources.some(person=>person.photo))) showBarbers(business.resources,business.category === 'barberia');
+  if (business.resources.length && (['barberia','salon','mixto'].includes(business.category) || business.resources.some(person=>person.photo))) showBarbers(business.resources,business.category === 'barberia');
   openingDay = localDay(business.timezone);
   dayInput.min = openingDay;
   dayInput.max = localDay(business.timezone, 365);
@@ -362,8 +377,9 @@ el('reservar').addEventListener('submit', async event => {
   if (business.barber_finance) {
     if (!el('accept-simulated-terms').checked) {notice('Acepta las condiciones de la reserva simulada.');return;}
     const person = business.resources.find(row=>row.id===data.resource_id);
-    if (!person?.finance_linked) {notice('Este profesional todavía debe vincular su cuenta para recibir anticipos.');return;}
+    if (!(person?.can_accept_simulated_deposit ?? person?.finance_linked)) {notice('Este profesional todavía debe vincular su cuenta para recibir anticipos.');return;}
     data.pilot_terms = business.barber_finance.terms;
+    if (person.payment_recipient) data.quoted_recipient = person.payment_recipient;
   }
   const signature = JSON.stringify(data);
   if (retry?.signature !== signature) retry = {signature, id: crypto.randomUUID()};
@@ -393,7 +409,7 @@ el('reservar').addEventListener('submit', async event => {
   } finally {
     saving = false;
     el('reservar').inert = false;
-    el('confirmar').disabled = !chosenStart || (Number(getService()?.price)>0 && business?.deposit_percent>0 && !business.test_checkout);
+    updatePaymentAvailability();
   }
 });
 
