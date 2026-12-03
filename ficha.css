@@ -133,3 +133,25 @@ footer .product-order{width:100%}
 
 .store-filters + .grid{grid-template-columns:1fr}.product-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.5rem;padding:.5rem;border-bottom:1px solid var(--line)}
 .product-card .product-preview{display:flex;align-items:center;gap:.85rem}.product-card .product-preview img{width:clamp(60px,20vw,108px);height:84px;object-fit:cover;border-radius:8px}.product-card .tile-text{padding:.4rem 0}.product-card .product-add{position:static}
+
+.salon-profile .identity img.store-cover {aspect-ratio:2.65;max-height:300px;border-radius:0}
+.salon-profile .service-row {align-items:center;padding:8px;gap:10px}
+.salon-profile .service-row img {width:clamp(64px,20vw,100px);aspect-ratio:1.65}
+.salon-profile .service-choice {order:4}
+.salon-profile .service-row[aria-pressed="false"] .service-choice {visibility:visible;color:transparent;border:1px solid #aaa}
+.salon-profile .service-price {padding:0}
+.salon-profile .store-tabs {overflow-x:auto}
+.salon-people {display:flex;flex-wrap:wrap;justify-content:center;gap:16px}
+.salon-people button,.salon-text {border:0;background:white;color:#171717}
+.salon-text {text-decoration:underline;padding:0}
+.salon-people button {display:grid;justify-items:center;gap:6px}
+.salon-face {position:relative;display:grid;place-items:center;width:60px;height:60px;border-radius:50%;background:#eee}
+.salon-face img {position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover}
+.salon-people [aria-pressed="true"] .salon-face {outline:2px solid #171717;outline-offset:2px}
+.salon-profile:has(+ #action .cta) + #action .cta {flex:1;text-align:center}
+
+.rental-section{margin-block:1rem;padding:1rem;background:white;border:1px solid #ddd;border-radius:16px}
+.rental-section form{display:flex;flex-wrap:wrap;gap:.75rem}.rental-section label{display:grid;flex:1;min-width:9rem;gap:.3rem}
+.rental-section input,.rental-section button{padding:.65rem;border-radius:10px;border:1px solid #aaa;font:inherit}
+.rental-section button[aria-pressed=true]{background:#151515;color:white}.rental-section form>div{width:100%;display:flex;gap:.5rem}
+.rental-section article{padding:.8rem 0;border-top:1px solid #ddd}.rental-section article img{width:100%;max-height:220px;object-fit:cover;border-radius:12px}

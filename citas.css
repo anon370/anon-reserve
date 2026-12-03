@@ -144,3 +144,10 @@ body[data-view="profile"] #sesion { display: none; }
 #cuenta .password-field .eye { inset:50% 1px auto auto;transform:translateY(-50%);width:44px;height:44px;min-height:0;padding:0;border:0;border-radius:8px;background:transparent;color:#515151; }
 #cuenta .eye svg { width:21px;height:21px;stroke-width:1.65; }
 #cuenta .eye:focus-visible { outline:2px solid currentColor;outline-offset:-4px; }
+
+#salon-review {width:min(92vw,420px);box-sizing:border-box;border:1px solid #ccc;border-radius:12px;padding:20px;color:#171717;background:white}
+#salon-review::backdrop {background:rgb(0 0 0 / .4)}
+#review-lines img {width:100%;height:140px;object-fit:cover;border-radius:6px}
+#review-lines {padding-bottom:16px}
+#salon-review button {width:100%;min-height:44px;margin-top:6px;border-radius:8px;background:white;border:1px solid #bbb}
+#salon-review #review-submit {color:white;background:#171717;border-color:#171717}

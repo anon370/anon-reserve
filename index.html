@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es">
-<head><link rel="preconnect" href="https://octopus-app-wmb69.ondigitalocean.app" crossorigin><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; script-src 'sha256-XVL82KrxZfuHZ2lAFE3DdN7oqambmzTu+SjkQQ9bFFg=' 'sha256-+rufvyAI22d9slgQF+60PsTLr9rkx7YgEm4QPyfjHHs=' 'sha256-1gSNJMwpI161dVL7F4ZK73f/vOCi+o8QR/k3CsAdZNo=' 'sha256-Myn8k+w1r3E9/4qJP4prz0jF8PJIb1jKXEUcarDYLgs=' 'sha256-/l3phoupZtzSW05SOqSEmzJAcvHoAK2o9HekUbrN4m8=' 'sha256-QFY9WDjvJen23YDLPzhy03Wf6WA8f+oBABrv4x+pKD0='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' https://octopus-app-wmb69.ondigitalocean.app; connect-src 'self' https://octopus-app-wmb69.ondigitalocean.app; base-uri 'none'; form-action 'self'; object-src 'none'">
+<head><link rel="preconnect" href="https://octopus-app-wmb69.ondigitalocean.app" crossorigin><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; script-src 'sha256-XVL82KrxZfuHZ2lAFE3DdN7oqambmzTu+SjkQQ9bFFg=' 'sha256-+rufvyAI22d9slgQF+60PsTLr9rkx7YgEm4QPyfjHHs=' 'sha256-D26OyevE8XzvoL+5Tbbfsyy8MiJ9/DjcEXczo2sqizw=' 'sha256-Myn8k+w1r3E9/4qJP4prz0jF8PJIb1jKXEUcarDYLgs=' 'sha256-/l3phoupZtzSW05SOqSEmzJAcvHoAK2o9HekUbrN4m8=' 'sha256-QFY9WDjvJen23YDLPzhy03Wf6WA8f+oBABrv4x+pKD0='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' https://octopus-app-wmb69.ondigitalocean.app; connect-src 'self' https://octopus-app-wmb69.ondigitalocean.app; base-uri 'none'; form-action 'self'; object-src 'none'">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#151515">
@@ -242,6 +242,7 @@ dialog { border-radius: 27px; }
       <button type="button" id="activate-location"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="7.6"/><path d="M12 1.5v3m0 15v3M1.5 12h3m15 0h3"/><circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/></svg> <span>Activar mi ubicación</span></button>
       <small id="location-status" role="status" hidden></small>
     </form>
+    <div id="rent-filters" hidden><label>Recogida <input id="rent-start" type="datetime-local"></label> <label>Devolución <input id="rent-end" type="datetime-local"></label> <label><input id="rent-offers" type="checkbox"> Ofertas</label><span id="rent-status" role="status"></span></div>
     <div class="category-tools"><strong data-i18n="categories">Categorías</strong>
       <details><summary data-i18n="allCategories">Ver todas</summary><select id="all-categories" aria-label="Todas las categorías"></select></details></div>
     <nav class="filter-row" aria-label="Categorías"><div id="categories"></div></nav>
@@ -376,7 +377,26 @@ function groups() {
   }
   return map;
 }
+let fleetData=null,fleetQuery='',fleetSequence=0;
+function rentalFilters(){
+  el('rent-filters').hidden=category!=='rent_car';
+  if(category!=='rent_car')return;
+  const start=el('rent-start').value,end=el('rent-end').value;
+  const params=new URLSearchParams({country:el('country').value});
+  if(start||end){params.set('start',start);params.set('end',end);}
+  if(fleetQuery===String(params))return;
+  fleetQuery=String(params);fleetData=null;
+  const seq=++fleetSequence;
+  if((start||end)&&(!start||!end||end<=start)){el('rent-status').textContent='Completa el período de alquiler.';return;}
+  el('rent-status').textContent='Consultando flota…';
+  fetch(new URL('../rentals/?'+params,endpoint),{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(data=>{
+    if(seq!==fleetSequence)return;
+    fleetData=data.agencies;el('rent-status').textContent='';drawResults();
+  }).catch(()=>{if(seq===fleetSequence){fleetQuery='';el('rent-status').textContent='No se pudo consultar la disponibilidad.';}});
+}
+for(const id of ['rent-start','rent-end','rent-offers'])el(id).onchange=()=>{rentalFilters();drawResults();};
 function drawFilters() {
+  rentalFilters();
   const available = groups();
   const keys = [...new Set([...businessCategories.map(c=>c[0]),...available.keys(),...(category?[category]:[])])];
   const buttons = [ '', ...keys ].map(key => {
@@ -510,6 +530,11 @@ function drawResults() {
   for (const row of [...rows].sort(compareRows)) {
     const key = categoryKey(row.category);
     if (el('country').value === 'US' && el('us-state').value && row.catalogState !== el('us-state').value) continue;
+    if(category==='rent_car'){
+      const datesSelected=el('rent-start').value || el('rent-end').value;
+      if(datesSelected && !Object.hasOwn(fleetData||{},row.id))continue;
+      if(el('rent-offers').checked && !fleetData?.[row.id])continue;
+    }
     const searchable = normalize([row.name,row.city,row.address,row.category,available.get(key)].join(' '));
     if ((category && category !== key) || (city && cityKey(row.city) !== cityKey(city)) || !searchable.includes(query)) continue;
     if (publicRating(row) < Number(el('score').value)) continue;
@@ -579,6 +604,10 @@ function drawResults() {
           if (el('us-state').value) params.set('state',el('us-state').value);
           if (el('city').value) params.set('city',el('city').value);
         }
+        if(category==='rent_car'){
+          if(el('rent-start').value && el('rent-end').value){params.set('start',el('rent-start').value);params.set('end',el('rent-end').value);}
+          if(el('rent-offers').checked)params.set('ofertas','1');
+        }
         card.href = './ficha.html?'+params;
       }
       card.className = 'business-card catalog-card';
@@ -591,6 +620,7 @@ function drawResults() {
       }
       const copy = textNode('div','','card-copy');
       copy.append(textNode('h3',row.name));
+      if(category==='rent_car' && fleetData?.[row.id])copy.append(textNode('strong','Oferta disponible'));
       const region = row.country==='US' ? row.catalogState || row.state_code : '';
       const place = [row.city,region].filter(Boolean).join(', ') || row.address;
       if (place) copy.append(textNode('p',place,'card-line'));

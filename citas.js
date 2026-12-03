@@ -74,10 +74,29 @@ function renderUpcoming(bookings) {
   box.replaceChildren(date, info, status, details);
 }
 
+async function loadRentalHistory() {
+  const rentals=el('rental-bookings');
+  try {
+    const data=await api('rentals/mine/');
+    rentals.replaceChildren(...data.rentals.map(r=>{
+      const card=node('article');
+      card.append(node('strong',r.name+' · '+r.business),node('p',r.start.replace('T',' ')+' — '+r.end.replace('T',' ')),
+        node('p',r.address),node('p','Anticipo simulado · '+r.currency+' '+(r.advance/100).toFixed(2)),
+        node('p','Saldo al recoger · '+r.currency+' '+(r.balance/100).toFixed(2)),node('p','Garantía · '+r.currency+' '+(r.guarantee/100).toFixed(2)));
+      return card;
+    }));
+  }catch{rentals.textContent='No se pudieron consultar tus alquileres.';}
+}
+el('all-bookings').addEventListener('toggle', event => {
+  if(event.currentTarget.open)loadRentalHistory();
+});
+
 async function appointments() {
   const {bookings} = await api('bookings/?scope=client');
   bookingList(el('citas'), bookings, false, appointments);
   for(const [index,booking] of bookings.entries()){
+    const card = el('citas').children[index];
+    if (card) card.append(appointmentLink(booking.id));
     if(booking.receipt_available && el('citas').children[index]){
       const link=node('a','Ver recibo');link.href='./citas.html?recibo='+encodeURIComponent(booking.id);
       el('citas').children[index].append(link);
@@ -96,6 +115,7 @@ async function appointments() {
   await loadNotices('scope=client');
 }
 listen(el('actualizar'), 'click', appointments);
+listen(el('actualizar'), 'click', loadRentalHistory);
 
 function profile(session) {
   view('profile', 'Mi perfil');
@@ -236,6 +256,11 @@ function fillCard() {
     el('total').textContent='Total '+price+' · Pendiente en el local '+money((total-due)/100,business.country);
     el('confirmar').textContent='Pagar '+percent+' % · '+money(due/100,business.country)+(business.test_checkout?' (prueba)':' · pago pendiente de habilitar');
   }
+  if(isSalon()){
+    el('confirmar').textContent='Continuar';
+    const person=business.resources.find(row=>row.id===el('recurso').value);
+    if(person)el('local').textContent=service.name+' con '+person.name;
+  }
   el('service-terms').textContent = [price, service.minutes && service.minutes + ' min'].filter(Boolean).join(' · ');
 }
 
@@ -330,6 +355,7 @@ function showBarbers(resources, barberia) {
     input.onchange = () => {
       if (saving) return;
       select.value = person.id;
+      if(isSalon())fillCard();
       loadSlots();
     };
     group.append(label);
@@ -341,6 +367,7 @@ async function openBooking() {
   el('booking-section').hidden = true;
   business = await api('catalog/' + encodeURIComponent(businessId) + '/');
   if (!['DO','US'].includes(business.country)) throw Error('Este negocio está fuera de los países disponibles.');
+  if(isSalon()){view('booking','Elige tu horario');document.body.classList.add('salon-booking');}
   const serviceSelect = el('servicio');
   options(serviceSelect, business.services);
   const requested = route.get('servicio');
@@ -351,6 +378,8 @@ async function openBooking() {
   }
   serviceSelect.disabled = serviceSelect.options.length === 1 && !!serviceSelect.value;
   options(el('recurso'), business.resources);
+  const requestedPerson=route.get('recurso');
+  if(isSalon() && business.resources.some(p=>p.id===requestedPerson))el('recurso').value=requestedPerson;
   el('simulated-terms').hidden = !business.barber_finance;
   el('accept-simulated-terms').required = Boolean(business.barber_finance);
   if (['bar', 'bar_restaurante', 'restaurante', 'cafeteria'].includes(business.category)) el('resource-label').textContent = 'Mesa';
@@ -364,6 +393,33 @@ async function openBooking() {
   drawDays();
   el('booking-section').hidden = false;
   await loadSlots();
+}
+
+function isSalon(){
+  return ['salon','mixto'].includes(business?.category);
+}
+
+function salonReview(data){
+  const service=getService();
+  const person=business.resources.find(row=>row.id===data.resource_id);
+  const total=Math.round(Number(service.price)*100);
+  const percent=Number(data.quoted_percent||0);
+  const due=Math.round(total*percent/100);
+  const format=cents=>money(cents/100,business.country);
+  const date=new Intl.DateTimeFormat('es-DO',{dateStyle:'full',timeZone:business.timezone}).format(new Date(data.start));
+  const end=slots.find(slot=>slot.start===data.start)?.end;
+  const lines=el('review-lines');
+  lines.replaceChildren(node('strong',business.name),node('p',service.name+' con '+person.name),
+    node('p',date),node('p',timeLabel(data.start)+(end?' – '+timeLabel(end):'')),
+    node('p','Total del servicio · '+format(total)),node('p','Anticipo ('+percent+' %) · '+format(due)),
+    node('strong','Saldo en el salón · '+format(total-due)));
+  const cover=business.profile_photo||business.business_photos?.[0]?.src;
+  if(cover){const image=node('img');image.alt='';image.src=cover;lines.prepend(image);}
+  const dialog=el('salon-review');
+  el('review-back').onclick=()=>dialog.close();
+  el('review-submit').textContent=due?'Continuar al pago de '+format(due):'Confirmar cita';
+  el('review-submit').onclick=()=>{dialog.close();submitBooking(data);};
+  dialog.showModal();
 }
 
 el('reservar').addEventListener('submit', async event => {
@@ -381,6 +437,12 @@ el('reservar').addEventListener('submit', async event => {
     data.pilot_terms = business.barber_finance.terms;
     if (person.payment_recipient) data.quoted_recipient = person.payment_recipient;
   }
+  if(isSalon()){salonReview(data);return;}
+  await submitBooking(data);
+});
+
+async function submitBooking(data){
+  if(saving)return;
   const signature = JSON.stringify(data);
   if (retry?.signature !== signature) retry = {signature, id: crypto.randomUUID()};
   const serviceName = getService().name;
@@ -401,6 +463,14 @@ el('reservar').addEventListener('submit', async event => {
     if(awaitingPayment && business.test_checkout) {
       await showPayment(booking.id, null);
     }
+    if(isSalon() && !awaitingPayment){
+      view('receipt',booking.status==='confirmed'?'Cita confirmada':'Cita registrada');
+      const directions=window.businessDirections(business);
+      const box=el('booking-payment');
+      box.append(node('p',business.resources.find(p=>p.id===data.resource_id)?.name||''),node('p',business.address||business.city));
+      if(directions)box.append(directions);
+    }
+    el('booking-payment').append(appointmentLink(booking.id));
     el('page-title').tabIndex = -1;
     el('page-title').focus();
   } catch (error) {
@@ -411,7 +481,7 @@ el('reservar').addEventListener('submit', async event => {
     el('reservar').inert = false;
     updatePaymentAvailability();
   }
-});
+}
 
 const pilotBusiness = '50cbca94-edf9-4588-92c5-e56490313e27';
 function renderInvoiceActions(box,invoice,format,refresh) {
@@ -489,6 +559,40 @@ async function showDirectInvoice(id) {
   renderInvoiceActions(box,invoice,format,()=>showDirectInvoice(id));
 }
 
+function appointmentLink(id) {
+  const link = node('a', 'Ver cita y código QR');
+  link.href = './citas.html?cita=' + encodeURIComponent(id);
+  return link;
+}
+
+async function showAppointment(id) {
+  view('receipt', 'Detalle de la cita');
+  const box = el('booking-payment');
+  el('receipt-detail').textContent = '';
+  box.textContent = 'Cargando cita…';
+  try {
+    const data = await api('bookings/' + encodeURIComponent(id) + '/appointment-pass/');
+    const when = new Intl.DateTimeFormat('es', {
+      dateStyle: 'full', timeStyle: 'short', timeZone: data.timezone
+    }).format(new Date(data.start));
+    const states = {awaiting:'Pendiente de pago', pending:'Pendiente', confirmed:'Confirmada',
+      cancelled:'Cancelada', present:'Cliente presente', started:'En proceso',
+      completed:'Completada', absent:'No se presentó', no_show:'No se presentó'};
+    el('receipt-detail').textContent = data.service + ' · ' + data.business;
+    const qr = node('img');
+    qr.alt = 'Código QR para consultar esta cita';
+    qr.width = 224;
+    qr.height = 224;
+    qr.src = data.qr;
+    box.replaceChildren(node('p', when + ' (' + data.timezone + ')'),
+      node('p', 'Cliente: ' + data.client), node('p', 'Profesional o recurso: ' + data.resource),
+      node('p', 'Precio de la reserva: ' + money(Number(data.price), data.country)),
+      node('p', 'Estado: ' + (states[data.status] || data.status)), qr);
+  } catch (error) {
+    box.textContent = 'No se pudo abrir la cita. Verifica la conexión y que hayas iniciado sesión con la cuenta vinculada a la reserva.';
+  }
+}
+
 async function showReceipt(id){
   view('receipt','Recibo de reserva');
   const data=await api('bookings/'+encodeURIComponent(id)+'/receipt/');
@@ -496,9 +600,18 @@ async function showReceipt(id){
   const format=cents=>money(cents/100,data.currency==='USD'?'US':'DO');
   el('receipt-detail').textContent=[data.business,data.resource,new Date(data.start).toLocaleString('es',{timeZone:data.timezone})].join(' · ');
   box.replaceChildren(node('p','Estado: '+({pending:'Pendiente',confirmed:'Confirmada',cancelled:'Cancelada',completed:'Completada',no_show:'No se presentó'}[data.status]||data.status)));
+  box.append(appointmentLink(id));
   if(data.qr){const image=node('img');image.alt='Código QR de la reserva';image.width=168;image.src=data.qr;box.append(image);}
   for(const i of data.items)box.append(node('p',i.qty+' × '+i.name+' · '+format(i.qty*i.unit)));
   box.append(node('p','Pagado en prueba · '+format(data.paid)),node('p',(data.finance?'Saldo restante · ':'Pendiente en el local · ')+format(data.remaining)));
+  if(data.salon_location){
+    if(data.status==='confirmed')view('receipt','Cita confirmada');
+    box.prepend(node('p',data.service+' con '+data.resource));
+    const place=data.salon_location;
+    if(place.address)box.append(node('p',[place.address,place.city].filter(Boolean).join(', ')));
+    const directions=window.businessDirections(place);
+    if(directions)box.append(directions);
+  }
   if (data.finance && !data.manager) {
     const invoice = await api('barber-finance/invoices/'+encodeURIComponent(data.finance.id)+'/');
     renderInvoiceActions(box,invoice,format,()=>showReceipt(id));
@@ -601,6 +714,7 @@ async function showPayment(id, sessionId) {
 
 const account = identity(async session => {
   activeCustomer = session.user?.id || session.user?.email;
+  if (route.has('cita')) { await showAppointment(route.get('cita')); return; }
   if(tableLogin){location.replace(businessURL()+'#mesas');return;}
   if(route.has('facturaDirecta')) {await showDirectInvoice(route.get('facturaDirecta'));return;}
   if(route.has('facturaSimulada')){
