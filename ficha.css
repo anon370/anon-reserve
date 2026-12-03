@@ -133,3 +133,32 @@ footer .product-order{width:100%}
 
 .store-filters + .grid{grid-template-columns:1fr}.product-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.5rem;padding:.5rem;border-bottom:1px solid var(--line)}
 .product-card .product-preview{display:flex;align-items:center;gap:.85rem}.product-card .product-preview img{width:clamp(60px,20vw,108px);height:84px;object-fit:cover;border-radius:8px}.product-card .tile-text{padding:.4rem 0}.product-card .product-add{position:static}
+
+.deli-store { --bg: white; background: white; }
+.deli-store .store-identity { padding-bottom: 4px; border: 0; }
+.deli-store .identity h1 { text-transform: uppercase; }
+.deli-store .store-cover { aspect-ratio: 4 / 1; margin-bottom: 5px; }
+.deli-store .store-tabs { overflow-x: auto; }
+.deli-store .store-tabs button { border-radius: 0; white-space: nowrap; }
+.deli-search {
+  display: block;
+  width: 100%;
+  margin: 8px 0 2px;
+  padding: 10px 16px;
+  border: 1px solid #ccc;
+  border-radius: 24px;
+  background: white;
+  color: #171717;
+  font: inherit;
+}
+.deli-store .store-filters + .grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.deli-store .product-card { display: block; position: relative; padding: 0; overflow: hidden; }
+.deli-store .product-preview { display: block; height: 100%; }
+.deli-store .product-preview img { width: 100%; height: auto; aspect-ratio: 1.9; border-radius: 0; }
+.deli-store .tile-text { display: grid; padding: 8px 40px 8px 10px; overflow-wrap: anywhere; }
+.deli-store .tile-text strong { font-size: .88rem; font-weight: 500; }
+.deli-store .tile-text small { color: #111; font-size: 1rem; font-weight: 700; }
+.deli-store .product-add { position: absolute; right: 5px; bottom: 5px; width: 36px; height: 36px; border-radius: 50%; padding: 0; font-size: 1.35rem; }
+.deli-store .product-detail-photo { display: block; border-radius: 8px; object-fit: cover; }
+.deli-store .deli-cart-item { display: flow-root; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.deli-cart-item img { float: left; width: 72px; height: 80px; margin-right: 12px; object-fit: cover; border-radius: 7px; }

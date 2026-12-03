@@ -44,6 +44,8 @@ function barberPhoto(service,name){
  return photo;
 }
 function render(b){
+ const deli = !pro && b.category === 'deli';
+ document.body.classList.toggle('deli-store', deli);
  const formatPrice = value => money(value, b.country);
  document.title=b.name+' · ANON Reserva';root.replaceChildren();if(pro)document.querySelector('#back').href='./independientes.html';
  if(!pro && b.country==='US'){
@@ -56,22 +58,23 @@ function render(b){
  const drinks=list(b.listing?.drinks),products=list(b.products),services=list(b.services);
  const phone=pro?b.phone:b.listing?.phone;
  const title=node('div',null,'identity'),desc=node('div');const portrait=img(b.profile_photo||b.photo);if(portrait){portrait.className='store-cover';}title.classList.add('store-identity');
- desc.append(node('h1',b.name));if(portrait)desc.append(portrait);desc.append(node('p',[pro?(b.title||'Profesional independiente'):(labels[b.category]||b.category),b.city].filter(Boolean).join(' · ')));
+ desc.append(node('h1',b.name));if(portrait)desc.append(portrait);desc.append(node('p',[pro?(b.title||'Profesional independiente'):(deli?'Deli Market':labels[b.category]||b.category),b.city].filter(Boolean).join(' · ')));
  const ratingLabel = row => row.rating_count
    ? '★ '+Number(row.rating_average).toFixed(1)+' · '+row.rating_count+(row.rating_count===1?' reseña':' reseñas')
    : 'Sin reseñas todavía';
  const ratingText=node('p',ratingLabel(b),'rating');
  const region=b.country==='US' ? [b.state_code || b.listing?.state_code,b.listing?.postal].filter(Boolean).join(' ') : '';
  const fullAddress=[b.address,region].filter(Boolean).join(', ');
- if(fullAddress) desc.append(node('p',fullAddress));
+ if(fullAddress && !deli) desc.append(node('p',fullAddress));
  const directions=window.businessDirections({...b,address:fullAddress});
  if(directions) desc.append(directions);
- if(phone){
+ if(phone && !deli){
    const line=node('p'),call=node('a',phone);
    call.href='tel:'+phone.replace(/[^0-9+]/g,'');
    line.append(call);desc.append(line);
  }
- desc.append(ratingText);title.append(desc);root.append(title);
+ if(!deli)desc.append(ratingText);
+ title.append(desc);root.append(title);
  const photos=list(b.business_photos);
  if(photos.length>1){
    const group=node('div',null,'store-gallery');group.setAttribute('aria-label','Fotos del negocio');
@@ -151,7 +154,7 @@ function render(b){
  const catalog=[...products,...drinks];
  const productPanel=node('section');
  root.append(productPanel);
- let productMode=!services.length && (!pro || catalog.length>0);
+ let productMode=deli || !services.length && (!pro || catalog.length>0);
  const basket=new Map();
  const cartKey='anon-reserva:carrito:'+JSON.stringify([pro?'profesional':'negocio',id]);
  const keys=new Map(), occurrences=new Map();
@@ -223,45 +226,64 @@ function render(b){
      const line=node('article');
      line.append(node('strong',quantity+' × '+item.name),node('p',priced?formatPrice(cents/100):"Precio por consultar"));
      line.append(button('Quitar',()=>{basket.delete(item);saveBasket();updateFooter();document.querySelector('#details').close();},'pill'));
+     if(deli){
+       const photo=img(item.photo);
+       if(photo)line.prepend(photo);
+       line.className='deli-cart-item';
+     }
      lines.push(line);
    }
    const total=allPriced?formatPrice(totalCents/100):'Total por confirmar';
    const totalLabel=allPriced?'Total · '+total:'Total por confirmar';
+   if(deli)lines.unshift(node('p',[b.name,b.city].filter(Boolean).join(' · ')));
    lines.push(node('strong',totalLabel));
    if(b.simulated_catalog_payments && allPriced && [...basket.keys()].every(i=>i.simulation_key))
      lines.push(simulatedPurchase([...basket].map(([item,quantity])=>({key:item.simulation_key,quantity}))));
-   foot.append(button('Ver carrito · '+total,()=>modal('Carrito · '+b.name,lines),'cta product-order'));
+   if(deli)lines.push(button('Seguir comprando',()=>document.querySelector('#details').close(),'more'));
+   foot.append(button('Ver carrito · '+total,()=>modal(deli?'Tu carrito':'Carrito · '+b.name,lines),'cta product-order'));
  }
  function addTab(label,mode){
    const tab=button(label,()=>switchMode(mode==='products'));
    tab.dataset.mode=mode;tabs.append(tab);
  }
- if(b.description?.trim())tabs.append(button('Nosotros',()=>modal('Nosotros',[node('p',b.description)]),'pill'));
+ if(!deli && b.description?.trim())tabs.append(button('Nosotros',()=>modal('Nosotros',[node('p',b.description)]),'pill'));
  if(services.length || b.table_booking)addTab('Servicios','services');
- if(!pro || catalog.length)addTab('Productos','products');
+ if(!pro || catalog.length)addTab(deli?'Tienda':'Productos','products');
  if(b.table_booking){
    tables=tableCart({business:b,panel:tablesPanel,foot,basket,saveBasket,read,modal,node,button,img,
      chooseTables:()=>switchMode('tables'),seeProducts:()=>switchMode(true)});
    const tab=button('Mesas',()=>switchMode('tables'));tab.dataset.mode='tables';tabs.append(tab);
  }
  const filters=node('div',null,'store-filters'),grid=node('div',null,'grid');
+ const search=node('input',null,'deli-search');
+ let currentCategory='';
+ if(deli && catalog.length){
+   search.type='search';
+   search.placeholder='Buscar en esta tienda';
+   search.setAttribute('aria-label',search.placeholder);
+   search.oninput=()=>drawProducts(currentCategory);
+   productPanel.append(search);
+ }
  productPanel.append(filters,grid);
  function openProduct(item){
    const content=[],photo=img(item.photo);
    if(photo){photo.className='product-detail-photo';content.push(photo);}
-   content.push(node('strong',formatPrice(item.price)));
+   content.push(node('strong',formatPrice(item.price)+(deli && item.unit?' / '+item.unit:'')));
+
    if(item.description)content.push(node('p',item.description));
    let quantity=1;
    const count=node('span','1'),step=node('div',null,'store-step');
-   step.append(node('span','Cantidad'),button('−',()=>{quantity=Math.max(1,quantity-1);count.textContent=quantity;}),count,button('+',()=>{quantity++;count.textContent=quantity;}));
+   step.append(node('span',deli && item.unit?'Cantidad ('+item.unit+')':'Cantidad'),button('−',()=>{quantity=Math.max(1,quantity-1);count.textContent=quantity;}),count,button('+',()=>{quantity++;count.textContent=quantity;}));
    content.push(step,button('Comprar · agregar al carrito',()=>{basket.set(item,(basket.get(item)||0)+quantity);saveBasket();document.querySelector('#details').close();updateFooter();},'cta'));
    modal(item.name,content);
  }
  function drawProducts(category){
+   currentCategory=category;
    grid.replaceChildren();
    for(const control of filters.children)control.setAttribute('aria-pressed',String(control.dataset.category===category));
    for(const item of catalog){
      if(category && (item.category||'General')!==category)continue;
+     if(deli && !item.name.toLocaleLowerCase().includes(search.value.trim().toLocaleLowerCase()))continue;
      const tile=node('article',null,'tile product-card');
      const detail=button('',()=>openProduct(item),'product-preview');
      const photo=img(item.photo);
@@ -269,16 +291,17 @@ function render(b){
      const body=node('span',null,'tile-text');
      body.append(node('strong',item.name),node('small',formatPrice(item.price)+(item.unit?' / '+item.unit:'')));
      detail.append(body);
-     const add=button('Comprar',()=>{
+     const add=button(deli?'+':'Comprar',()=>{
        basket.set(item,(basket.get(item)||0)+1);saveBasket();
        updateFooter();
      },'product-add');
      add.setAttribute('aria-label','Agregar '+item.name+' al carrito');
      tile.append(detail,add);grid.append(tile);
    }
+   if(deli && !grid.childElementCount)grid.append(node('p','No hay productos que coincidan con tu búsqueda.'));
  }
  if(catalog.length){
-   const categories=new Set(catalog.map(item=>item.category||'General'));
+   const categories=new Set([...(deli?['']:[]),...catalog.map(item=>item.category||'General')]);
    for(const label of categories){
      const control=button(label||'Todos',()=>drawProducts(label),'pill');control.dataset.category=label;filters.append(control);
    }
@@ -405,7 +428,8 @@ function render(b){
    const msg=node('p',distance);const locate=button('Calcular mi distancia',()=>{if(!navigator.geolocation){msg.textContent='La ubicación no está disponible en este navegador.';return;}msg.textContent='Buscando tu ubicación…';navigator.geolocation.getCurrentPosition(({coords})=>{const rad=n=>n*Math.PI/180;const h=Math.sin(rad(b.latitude-coords.latitude)/2)**2+Math.cos(rad(coords.latitude))*Math.cos(rad(b.latitude))*Math.sin(rad(b.longitude-coords.longitude)/2)**2;const km=12742*Math.asin(Math.min(1,Math.sqrt(h)));distance='A '+km.toLocaleString('es-DO',{maximumFractionDigits:1})+' km en línea recta';msg.textContent=distance;summary.textContent=[b.address||b.city,distance].filter(Boolean).join(' · ');},()=>{msg.textContent='Puedes consultar la dirección y reservar aunque no compartas tu ubicación.';},{timeout:12000,maximumAge:60000});},'more');entries.push(locate,msg);
   }
   modal('Información',entries);
- });tabs.append(button('Reseñas',()=>reviews.click(),'pill'));info.append(node('strong','Información'),summary);if(phone)info.append(node('small',phone));facts.append(reviews,info);root.append(facts);updateFooter();
+ });if(deli)tabs.append(button('Información',()=>info.click(),'pill'));
+ tabs.append(button('Reseñas',()=>reviews.click(),'pill'));info.append(node('strong','Información'),summary);if(phone)info.append(node('small',phone));facts.append(reviews,info);if(!deli)root.append(facts);updateFooter();
  if(!pro && location.hash==='#escribir-resena')openReviews(true);
 }
 async function offerOwnerEditor(b){
