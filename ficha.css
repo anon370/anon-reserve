@@ -203,3 +203,8 @@ footer .product-order{width:100%}
 .salon-face img {position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover}
 .salon-people [aria-pressed="true"] .salon-face {outline:2px solid #171717;outline-offset:2px}
 .salon-profile:has(+ #action .cta) + #action .cta {flex:1;text-align:center}
+.rental-section{margin-block:1rem;padding:1rem;background:white;border:1px solid #ddd;border-radius:16px}
+.rental-section form{display:flex;flex-wrap:wrap;gap:.75rem}.rental-section label{display:grid;flex:1;min-width:9rem;gap:.3rem}
+.rental-section input,.rental-section button{padding:.65rem;border-radius:10px;border:1px solid #aaa;font:inherit}
+.rental-section button[aria-pressed=true]{background:#151515;color:white}.rental-section form>div{width:100%;display:flex;gap:.5rem}
+.rental-section article{padding:.8rem 0;border-top:1px solid #ddd}.rental-section article img{width:100%;max-height:220px;object-fit:cover;border-radius:12px}

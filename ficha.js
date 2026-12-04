@@ -1,3 +1,4 @@
+import {rentalSection} from './alquileres.js?v=reserva8';
 import {tableCart} from './mesas.js';
 import {categoryPhoto, money} from "./servicio-visual.js";
 import {bookingRatingForm} from './valoraciones.js?v=resenas-negocios';
@@ -82,6 +83,7 @@ function render(b){
  }
  if(!shop)desc.append(ratingText);
  title.append(desc);root.append(title);
+ if(!pro && b.category==='rent_car')root.append(rentalSection({b,q,node,button,modal,img,read,money}));
  const photos=list(b.business_photos);
  if(photos.length>1){
    const group=node('div',null,'store-gallery');group.setAttribute('aria-label','Fotos del negocio');

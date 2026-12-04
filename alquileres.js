@@ -1,0 +1,65 @@
+export function rentalSection({b, q, node, button, modal, img, read, money}) {
+  const area=node('section',null,'rental-section'), form=node('form'), results=node('div');
+  area.append(node('h2','Alquiler de vehículos'),form,results);
+  const cash=n=>money(n/100,b.country);
+  const tomorrow=new Date(Date.now()+86400000);
+  const localDay=date=>new Intl.DateTimeFormat('sv-SE',{timeZone:b.timezone||'America/Santo_Domingo'}).format(date);
+  function dateInput(label,key,date){
+    const wrap=node('label',label),input=node('input');
+    input.type='datetime-local';input.required=true;input.value=q.get(key)||localDay(date)+'T10:00';
+    wrap.append(input);form.append(wrap);return input;
+  }
+  const start=dateInput('Recogida','start',tomorrow);
+  const end=dateInput('Devolución','end',new Date(+tomorrow+86400000));
+  const tabs=node('div'),status=node('p');status.setAttribute('role','status');
+  let onlyOffers=q.get('ofertas')==='1',sequence=0;
+  function select(value){onlyOffers=value;load();}
+  const all=button('Vehículos',()=>select(false)),offers=button('Ofertas',()=>select(true));
+  tabs.append(all,offers);form.append(tabs,status);
+  async function load(){
+    const seq=++sequence;
+    results.replaceChildren();all.setAttribute('aria-pressed',String(!onlyOffers));offers.setAttribute('aria-pressed',String(onlyOffers));
+    if(!start.value||!end.value||end.value<=start.value){status.textContent='Elige una devolución posterior a la recogida.';return;}
+    const dates={start:start.value,end:end.value};
+    status.textContent='Consultando disponibilidad…';
+    try{
+      const data=await read('rentals/'+b.id+'/?'+new URLSearchParams(dates));
+      if(seq!==sequence)return;
+      const cars=data.vehicles.filter(c=>!onlyOffers||c.discount>0);
+      status.textContent=cars.length?'':onlyOffers?'Sin ofertas disponibles para estas fechas.':'Sin vehículos disponibles para estas fechas.';
+      for(const car of cars){
+        const card=node('article'),picture=img(car.photo);
+        if(picture)card.append(picture);
+        card.append(node('h3',car.name));
+        if(car.discount){
+          const price=node('p');price.append(node('s',cash(car.rate)), ' ',node('strong',cash(Math.round(car.total/car.days))+' por día'));card.append(price);
+        }else card.append(node('p',cash(car.rate)+' por día'));
+        if(car.discount)card.append(node('p',car.percent+' % de descuento desde '+car.minDays+' días · Ahorras '+cash(car.discount)));
+        card.append(button(cash(car.total)+' por '+car.days+' día(s) · Ver resumen',()=>summary(car,dates,data.simulation),'cta'));
+        results.append(card);
+      }
+    }catch(error){if(seq===sequence)status.textContent=error.status===404?'La disponibilidad en línea aún no está habilitada. Consulta las fechas con la agencia.':'No se pudo consultar la flota. Vuelve a intentar.';}
+  }
+  function summary(car,dates,enabled){
+    const quote=Object.fromEntries(['original','discount','total','advance','balance','guarantee'].map(k=>[k,car[k]]));
+    const key=crypto.randomUUID(),message=node('p');
+    const confirm=button('Reservar · Anticipo simulado '+cash(car.advance),async()=>{
+      confirm.disabled=true;
+      try{
+        const {api}=await import('https://octopus-app-wmb69.ondigitalocean.app/api/plataforma/ui/mercado.js');
+        if(!(await api('auth/session/')).authenticated){
+          const link=node('a','Iniciar sesión');link.href='./citas.html?vista=perfil';message.replaceChildren(link);return;
+        }
+        const receipt=await api('rentals/'+b.id+'/reserve/','POST',{...dates,vehicle:car.id,quote,requestId:key});
+        const link=node('a','Ver mis reservas');link.href='./citas.html?vista=perfil';
+        modal('Alquiler confirmado',[node('strong',car.name),node('p',b.address),node('p','Recogida · '+dates.start.replace('T',' ')),node('p','Referencia · '+receipt.reference),link]);load();
+      }catch(e){message.textContent=e.message;confirm.disabled=false;}
+    },'cta');
+    confirm.disabled=!enabled;
+    if(!enabled)message.textContent='La reserva simulada está desactivada para esta agencia.';
+    const lines=[node('h3',car.name),node('p',dates.start.replace('T',' ')+' — '+dates.end.replace('T',' '))];
+    for(const [label,n] of [['Precio regular',car.original],['Descuento',car.discount],['Total del alquiler',car.total],['Anticipo simulado',car.advance],['Saldo al recoger',car.balance],['Garantía reembolsable',car.guarantee],['Total al recoger',car.balance+car.guarantee]])lines.push(node('p',label+' · '+cash(n)));
+    modal('Resumen de alquiler',[...lines,confirm,message]);
+  }
+  form.onchange=load;form.onsubmit=e=>{e.preventDefault();load();};load();return area;
+}
