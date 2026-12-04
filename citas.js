@@ -236,6 +236,11 @@ function fillCard() {
     el('total').textContent='Total '+price+' · Pendiente en el local '+money((total-due)/100,business.country);
     el('confirmar').textContent='Pagar '+percent+' % · '+money(due/100,business.country)+(business.test_checkout?' (prueba)':' · pago pendiente de habilitar');
   }
+  if(isSalon()){
+    el('confirmar').textContent='Continuar';
+    const person=business.resources.find(row=>row.id===el('recurso').value);
+    if(person)el('local').textContent=service.name+' con '+person.name;
+  }
   el('service-terms').textContent = [price, service.minutes && service.minutes + ' min'].filter(Boolean).join(' · ');
 }
 
@@ -330,6 +335,7 @@ function showBarbers(resources, barberia) {
     input.onchange = () => {
       if (saving) return;
       select.value = person.id;
+      if(isSalon())fillCard();
       loadSlots();
     };
     group.append(label);
@@ -341,6 +347,7 @@ async function openBooking() {
   el('booking-section').hidden = true;
   business = await api('catalog/' + encodeURIComponent(businessId) + '/');
   if (!['DO','US'].includes(business.country)) throw Error('Este negocio está fuera de los países disponibles.');
+  if(isSalon()){view('booking','Elige tu horario');document.body.classList.add('salon-booking');}
   const serviceSelect = el('servicio');
   options(serviceSelect, business.services);
   const requested = route.get('servicio');
@@ -351,6 +358,8 @@ async function openBooking() {
   }
   serviceSelect.disabled = serviceSelect.options.length === 1 && !!serviceSelect.value;
   options(el('recurso'), business.resources);
+  const requestedPerson=route.get('recurso');
+  if(isSalon() && business.resources.some(p=>p.id===requestedPerson))el('recurso').value=requestedPerson;
   el('simulated-terms').hidden = !business.barber_finance;
   el('accept-simulated-terms').required = Boolean(business.barber_finance);
   if (['bar', 'bar_restaurante', 'restaurante', 'cafeteria'].includes(business.category)) el('resource-label').textContent = 'Mesa';
@@ -364,6 +373,33 @@ async function openBooking() {
   drawDays();
   el('booking-section').hidden = false;
   await loadSlots();
+}
+
+function isSalon(){
+  return ['salon','mixto'].includes(business?.category);
+}
+
+function salonReview(data){
+  const service=getService();
+  const person=business.resources.find(row=>row.id===data.resource_id);
+  const total=Math.round(Number(service.price)*100);
+  const percent=Number(data.quoted_percent||0);
+  const due=Math.round(total*percent/100);
+  const format=cents=>money(cents/100,business.country);
+  const date=new Intl.DateTimeFormat('es-DO',{dateStyle:'full',timeZone:business.timezone}).format(new Date(data.start));
+  const end=slots.find(slot=>slot.start===data.start)?.end;
+  const lines=el('review-lines');
+  lines.replaceChildren(node('strong',business.name),node('p',service.name+' con '+person.name),
+    node('p',date),node('p',timeLabel(data.start)+(end?' – '+timeLabel(end):'')),
+    node('p','Total del servicio · '+format(total)),node('p','Anticipo ('+percent+' %) · '+format(due)),
+    node('strong','Saldo en el salón · '+format(total-due)));
+  const cover=business.profile_photo||business.business_photos?.[0]?.src;
+  if(cover){const image=node('img');image.alt='';image.src=cover;lines.prepend(image);}
+  const dialog=el('salon-review');
+  el('review-back').onclick=()=>dialog.close();
+  el('review-submit').textContent=due?'Continuar al pago de '+format(due):'Confirmar cita';
+  el('review-submit').onclick=()=>{dialog.close();submitBooking(data);};
+  dialog.showModal();
 }
 
 el('reservar').addEventListener('submit', async event => {
@@ -381,6 +417,12 @@ el('reservar').addEventListener('submit', async event => {
     data.pilot_terms = business.barber_finance.terms;
     if (person.payment_recipient) data.quoted_recipient = person.payment_recipient;
   }
+  if(isSalon()){salonReview(data);return;}
+  await submitBooking(data);
+});
+
+async function submitBooking(data){
+  if(saving)return;
   const signature = JSON.stringify(data);
   if (retry?.signature !== signature) retry = {signature, id: crypto.randomUUID()};
   const serviceName = getService().name;
@@ -411,7 +453,7 @@ el('reservar').addEventListener('submit', async event => {
     el('reservar').inert = false;
     updatePaymentAvailability();
   }
-});
+}
 
 const pilotBusiness = '50cbca94-edf9-4588-92c5-e56490313e27';
 function renderInvoiceActions(box,invoice,format,refresh) {

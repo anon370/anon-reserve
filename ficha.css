@@ -138,3 +138,68 @@ footer .product-order{width:100%}
 .booking-actions .booking-start{grid-column:1/-1;min-height:48px;border-radius:8px}
 .booking-actions .catalog-row{justify-content:center;gap:8px;min-height:48px;padding:8px;border-color:#222}
 .booking-actions .catalog-icon{flex-shrink:0}
+
+.deli-store { --bg: white; background: white; }
+.deli-store .store-identity { padding-bottom: 4px; border: 0; }
+.deli-store .identity h1 { text-transform: uppercase; }
+.deli-store .store-cover { aspect-ratio: 4 / 1; margin-bottom: 5px; }
+.deli-store .store-tabs { overflow-x: auto; }
+.deli-store .store-tabs button { border-radius: 0; white-space: nowrap; }
+.deli-search {
+  display: block;
+  width: 100%;
+  margin: 8px 0 2px;
+  padding: 10px 16px;
+  border: 1px solid #ccc;
+  border-radius: 24px;
+  background: white;
+  color: #171717;
+  font: inherit;
+}
+.deli-store .store-filters + .grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.deli-store .product-card { display: block; position: relative; padding: 0; overflow: hidden; }
+.deli-store .product-preview { display: block; height: 100%; }
+.deli-store .product-preview img { width: 100%; height: auto; aspect-ratio: 1.9; border-radius: 0; }
+.deli-store .tile-text { display: grid; padding: 8px 40px 8px 10px; overflow-wrap: anywhere; }
+.deli-store .tile-text strong { font-size: .88rem; font-weight: 500; }
+.deli-store .tile-text small { color: #111; font-size: 1rem; font-weight: 700; }
+.deli-store .product-add { position: absolute; right: 5px; bottom: 5px; width: 36px; height: 36px; border-radius: 50%; padding: 0; font-size: 1.35rem; }
+.deli-store .product-detail-photo { display: block; border-radius: 8px; object-fit: cover; }
+.deli-store .deli-cart-item { display: flow-root; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.deli-cart-item img { float: left; width: 72px; height: 80px; margin-right: 12px; object-fit: cover; border-radius: 7px; }
+
+.clothing-store { --bg: #fff; background: white; }
+.clothing-store .store-identity { border: 0; padding-bottom: 0; }
+.clothing-store .identity .store-cover { aspect-ratio: 2 / 1; max-height: 300px; }
+.clothing-store .store-tabs { overflow-x: auto; }
+.clothing-store .store-tabs button { border-radius: 0; }
+.clothing-store .store-filters { display: flex; flex-wrap: nowrap; overflow-x: auto; }
+.clothing-store .store-filters button { flex: 0 0 auto; min-height: 40px; }
+.clothing-store .store-filters + .grid { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: stretch; }
+.clothing-store .product-card { display: block; border: 0; padding: 0; background: transparent; }
+.clothing-store .product-preview { display: block; height: 100%; }
+.clothing-store .product-preview img { display:block; width: 100%; height: auto; aspect-ratio: 4 / 5; border-radius: 8px; object-fit: cover; }
+.clothing-store .tile-text { padding: 8px 2px; overflow-wrap: anywhere; }
+.clothing-store .tile-text small { color: var(--ink); font-size: 1rem; font-weight: 700; }
+.clothing-store .product-detail-photo { display: block; width:100%; max-height: 44dvh; object-fit: contain; }
+.clothing-options { border: 0; padding: 0; margin: 12px 0; }
+.clothing-options legend { font-weight: 650; margin-bottom: 4px; }
+.clothing-options button { margin: 3px; min-height: 40px; }
+.clothing-options [aria-pressed=true] { background: #111; color: white; }
+.clothing-store .deli-cart-item { display: flow-root; padding: 12px 0; border-bottom: 1px solid var(--line); }
+
+.salon-profile .identity img.store-cover {aspect-ratio:2.65;max-height:300px;border-radius:0}
+.salon-profile .service-row {align-items:center;padding:8px;gap:10px}
+.salon-profile .service-row img {width:clamp(64px,20vw,100px);aspect-ratio:1.65}
+.salon-profile .service-choice {order:4}
+.salon-profile .service-row[aria-pressed="false"] .service-choice {visibility:visible;color:transparent;border:1px solid #aaa}
+.salon-profile .service-price {padding:0}
+.salon-profile .store-tabs {overflow-x:auto}
+.salon-people {display:flex;flex-wrap:wrap;justify-content:center;gap:16px}
+.salon-people button,.salon-text {border:0;background:white;color:#171717}
+.salon-text {text-decoration:underline;padding:0}
+.salon-people button {display:grid;justify-items:center;gap:6px}
+.salon-face {position:relative;display:grid;place-items:center;width:60px;height:60px;border-radius:50%;background:#eee}
+.salon-face img {position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover}
+.salon-people [aria-pressed="true"] .salon-face {outline:2px solid #171717;outline-offset:2px}
+.salon-profile:has(+ #action .cta) + #action .cta {flex:1;text-align:center}

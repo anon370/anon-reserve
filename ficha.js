@@ -44,6 +44,15 @@ function barberPhoto(service,name){
  return photo;
 }
 function render(b){
+ const salonBooking = !pro && ['salon','mixto'].includes(b.category);
+ root.classList.toggle('salon-profile', salonBooking);
+ const people = list(b.resources);
+ let professional = people[0];
+ const deli = !pro && b.category === 'deli';
+ const clothing = !pro && b.category === 'ropa';
+ const shop = deli || clothing;
+ document.body.classList.toggle('deli-store', deli);
+ document.body.classList.toggle('clothing-store', clothing);
  const formatPrice = value => money(value, b.country);
  document.title=b.name+' · ANON Reserva';root.replaceChildren();if(pro)document.querySelector('#back').href='./independientes.html';
  if(!pro && b.country==='US'){
@@ -56,22 +65,23 @@ function render(b){
  const drinks=list(b.listing?.drinks),products=list(b.products),services=list(b.services);
  const phone=pro?b.phone:b.listing?.phone;
  const title=node('div',null,'identity'),desc=node('div');const portrait=img(b.profile_photo||b.photo);if(portrait){portrait.className='store-cover';}title.classList.add('store-identity');
- desc.append(node('h1',b.name));if(portrait)desc.append(portrait);desc.append(node('p',[pro?(b.title||'Profesional independiente'):(labels[b.category]||b.category),b.city].filter(Boolean).join(' · ')));
+ if(clothing && portrait)desc.append(portrait);desc.append(node('h1',b.name));if(!clothing && portrait)desc.append(portrait);desc.append(node('p',[pro?(b.title||'Profesional independiente'):(clothing?'Tienda de ropa':deli?'Deli Market':labels[b.category]||b.category),b.city].filter(Boolean).join(' · ')));
  const ratingLabel = row => row.rating_count
    ? '★ '+Number(row.rating_average).toFixed(1)+' · '+row.rating_count+(row.rating_count===1?' reseña':' reseñas')
    : 'Sin reseñas todavía';
  const ratingText=node('p',ratingLabel(b),'rating');
  const region=b.country==='US' ? [b.state_code || b.listing?.state_code,b.listing?.postal].filter(Boolean).join(' ') : '';
  const fullAddress=[b.address,region].filter(Boolean).join(', ');
- if(fullAddress) desc.append(node('p',fullAddress));
+ if(fullAddress && !shop) desc.append(node('p',fullAddress));
  const directions=window.businessDirections({...b,address:fullAddress});
  if(directions) desc.append(directions);
- if(phone){
+ if(phone && !shop){
    const line=node('p'),call=node('a',phone);
    call.href='tel:'+phone.replace(/[^0-9+]/g,'');
    line.append(call);desc.append(line);
  }
- desc.append(ratingText);title.append(desc);root.append(title);
+ if(!shop)desc.append(ratingText);
+ title.append(desc);root.append(title);
  const photos=list(b.business_photos);
  if(photos.length>1){
    const group=node('div',null,'store-gallery');group.setAttribute('aria-label','Fotos del negocio');
@@ -88,7 +98,7 @@ function render(b){
 
  root.append(head);
  const barber=!pro && b.category==='barberia';
- const serviceGrid=node('div',null,barber?'service-list':'grid');const servicePanel=node('section');servicePanel.append(serviceGrid);root.append(servicePanel);let selected=services.find(s=>s.id===q.get('servicio'))||services[0];
+ const serviceGrid=node('div',null,(barber||salonBooking)?'service-list':'grid');const servicePanel=node('section');servicePanel.append(serviceGrid);root.append(servicePanel);let selected=services.find(s=>s.id===q.get('servicio'))||services[0];
  function checkout(lines, total, actions=[]) {
    const pay=node('button','Pagar','cta');
    pay.type='button';
@@ -103,15 +113,17 @@ function render(b){
   const name=selected.name||selected.title;foot.append(node('span',name+' · '+formatPrice(selected.price),'action-label'));
   const link=node('a',pro?'Solicitar servicio':'Ver horarios','cta');
   link.href=pro?'./independientes.html?'+new URLSearchParams({solicitar:selected.id,profesional:pro}):'./citas.html?'+new URLSearchParams({negocio:b.id,servicio:selected.id,paso:'horario'});
+  if(salonBooking && !professional){foot.replaceChildren(node('span','Todavía no hay profesionales disponibles.'));return;}
+  if(salonBooking)link.href+='&recurso='+encodeURIComponent(professional.id);
   foot.append(link);
  }
  let expanded=services.indexOf(selected)>3;
  function cards(){
   serviceGrid.replaceChildren();for(const s of expanded?services:services.slice(0,4)){
    const name=s.name||s.title;
-   const tile=button('',()=>{selected=s;for(const n of serviceGrid.children)n.setAttribute('aria-pressed',String(n===tile));showAction();},barber?'service-row':'tile');
+   const tile=button('',()=>{selected=s;for(const n of serviceGrid.children)n.setAttribute('aria-pressed',String(n===tile));showAction();},(barber||salonBooking)?'service-row':'tile');
    tile.setAttribute('aria-pressed',String(s===selected));
-   if(!barber){
+   if(!barber && !salonBooking){
     const picture=img(s.photo), fallback=()=>categoryPhoto(name,s.category||b.category);
     if(picture)picture.onerror=()=>picture.replaceWith(fallback());
     tile.append(picture||fallback(),node('span','✓','check'));
@@ -122,7 +134,7 @@ function render(b){
    const indicator=node('span','✓','service-choice');
    indicator.setAttribute('aria-hidden','true');
    tile.append(indicator);
-   tile.append(barberPhoto(s,name));
+   tile.append(salonBooking ? img(s.photo)||categoryPhoto(name,b.category) : barberPhoto(s,name));
    const body=node('span',null,'service-copy');
    body.append(node('strong',name));
    const duration=s.minutes?s.minutes+' min':s.unit?'por '+s.unit:'';
@@ -133,11 +145,22 @@ function render(b){
  }
  cards();if(!services.length && (b.table_booking || (!products.length && !drinks.length)))servicePanel.append(node('p','Este perfil todavía no tiene servicios disponibles.','sub'));
  if(services.length>4){const more=button(expanded?'Mostrar menos':'Ver todos los servicios',()=>{expanded=!expanded;cards();more.textContent=expanded?'Mostrar menos':'Ver todos los servicios';},'more');servicePanel.append(more);}
- const salonBooking = !pro && ['salon','mixto'].includes(b.category);
- if(salonBooking && services.length) {
-   servicePanel.append(button('Elegir profesional y reservar',()=>{
-     location.assign('./citas.html?'+new URLSearchParams({negocio:b.id,servicio:selected.id,paso:'horario'}));
-   },'more'));
+ if(salonBooking && services.length){
+   const choices=node('div',null,'salon-people');
+   for(const person of people){
+     const face=node('span',person.name.trim().slice(0,1),'salon-face');
+     const photo=img(person.photo);
+     if(photo)face.append(photo);
+     const choice=button('',()=>{
+       professional=person;
+       for(const item of choices.children)item.setAttribute('aria-pressed',String(item===choice));
+       showAction();
+     });
+     choice.append(face,node('span',person.name));
+     choice.setAttribute('aria-pressed',String(person===professional));
+     choices.append(choice);
+   }
+   if(people.length)servicePanel.append(node('h2','Elige tu profesional'),choices);
  } else if(services.length) {
    servicePanel.append(button('Comprar servicio',()=>{
      const service=selected;
@@ -151,12 +174,25 @@ function render(b){
  const catalog=[...products,...drinks];
  const productPanel=node('section');
  root.append(productPanel);
- let productMode=!services.length && (!pro || catalog.length>0);
+ let productMode=shop || !services.length && (!pro || catalog.length>0);
  const basket=new Map();
+ const categoryOf=item=>clothing?(item.category?.trim() || 'General'):(item.category||'General');
+ const categoryKey=label=>clothing?label.toLocaleLowerCase('es'):label;
+ const modelKey=item=>JSON.stringify([categoryKey(categoryOf(item)),item.name]);
+ const models=new Map();
+ if(clothing){
+   for(const item of catalog){
+     const key=modelKey(item);
+     if(!models.has(key))models.set(key,[]);
+     models.get(key).push(item);
+   }
+ }
  const cartKey='anon-reserva:carrito:'+JSON.stringify([pro?'profesional':'negocio',id]);
  const keys=new Map(), occurrences=new Map();
  for(const item of catalog){
-   const identity=JSON.stringify([item.id||'',item.category||'General',item.name,item.unit||'']);
+   const fields=[item.id||'',item.category||'General',item.name,item.unit||''];
+   if(clothing && (item.color || item.size))fields.push(item.color||'',item.size||'');
+   const identity=JSON.stringify(fields);
    const ordinal=occurrences.get(identity)||0;
    keys.set(item,JSON.stringify([identity,ordinal]));
    occurrences.set(identity,ordinal+1);
@@ -222,69 +258,140 @@ function render(b){
      else allPriced=false;
      const line=node('article');
      line.append(node('strong',quantity+' × '+item.name),node('p',priced?formatPrice(cents/100):"Precio por consultar"));
+     if(clothing){
+       const label=[item.color,item.size && 'Talla '+item.size].filter(Boolean).join(' · ');
+       if(label)line.append(node('p',label));
+       line.append(button('Editar selección',()=>openClothing(item,true),'pill'));
+     }
      line.append(button('Quitar',()=>{basket.delete(item);saveBasket();updateFooter();document.querySelector('#details').close();},'pill'));
+     if(shop){
+       const photo=img(item.photo);
+       if(photo)line.prepend(photo);
+       line.className='deli-cart-item';
+     }
      lines.push(line);
    }
    const total=allPriced?formatPrice(totalCents/100):'Total por confirmar';
    const totalLabel=allPriced?'Total · '+total:'Total por confirmar';
+   if(shop)lines.unshift(node('p',[b.name,b.city].filter(Boolean).join(' · ')));
    lines.push(node('strong',totalLabel));
    if(b.simulated_catalog_payments && allPriced && [...basket.keys()].every(i=>i.simulation_key))
      lines.push(simulatedPurchase([...basket].map(([item,quantity])=>({key:item.simulation_key,quantity}))));
-   foot.append(button('Ver carrito · '+total,()=>modal('Carrito · '+b.name,lines),'cta product-order'));
+   if(shop)lines.push(button('Seguir comprando',()=>document.querySelector('#details').close(),'more'));
+   foot.append(button('Ver carrito · '+total,()=>modal(shop?'Tu carrito':'Carrito · '+b.name,lines),'cta product-order'));
  }
  function addTab(label,mode){
    const tab=button(label,()=>switchMode(mode==='products'));
    tab.dataset.mode=mode;tabs.append(tab);
  }
- if(b.description?.trim())tabs.append(button('Nosotros',()=>modal('Nosotros',[node('p',b.description)]),'pill'));
+ if(!shop && b.description?.trim())tabs.append(button('Nosotros',()=>modal('Nosotros',[node('p',b.description)]),'pill'));
  if(services.length || b.table_booking)addTab('Servicios','services');
- if(!pro || catalog.length)addTab('Productos','products');
+ if(!pro || catalog.length)addTab(shop?'Tienda':'Productos','products');
  if(b.table_booking){
    tables=tableCart({business:b,panel:tablesPanel,foot,basket,saveBasket,read,modal,node,button,img,
      chooseTables:()=>switchMode('tables'),seeProducts:()=>switchMode(true)});
    const tab=button('Mesas',()=>switchMode('tables'));tab.dataset.mode='tables';tabs.append(tab);
  }
  const filters=node('div',null,'store-filters'),grid=node('div',null,'grid');
+ const search=node('input',null,'deli-search');
+ let currentCategory='';
+ if(shop && (catalog.length || (clothing && b.product_categories?.length))){
+   search.type='search';
+   search.placeholder='Buscar en esta tienda';
+   search.setAttribute('aria-label',search.placeholder);
+   search.oninput=()=>drawProducts(currentCategory);
+   productPanel.append(search);
+ }
  productPanel.append(filters,grid);
+ function openClothing(original, editing=false){
+   const variants=models.get(modelKey(original));
+   let chosen=original, quantity=editing?basket.get(original):1;
+   function show(){
+     const content=[], picture=img(chosen.photo);
+     if(picture){picture.className='product-detail-photo';content.push(picture);}
+     content.push(node('strong',formatPrice(chosen.price)));
+     if(chosen.description)content.push(node('p',chosen.description));
+     function choices(field,title,rows){
+       if(!rows.some(row=>row[field]))return;
+       const group=node('fieldset',null,'clothing-options');
+       group.append(node('legend',title));
+       for(const value of new Set(rows.map(row=>row[field]||''))){
+         const matching=rows.filter(row=>(row[field]||'')===value);
+         const control=button(value || 'Sin especificar',()=>{
+           chosen=matching.find(row=>row.size===chosen.size)||matching[0];
+           show();
+         },'pill');
+         control.setAttribute('aria-pressed',String(value===(chosen[field]||'')));
+         group.append(control);
+       }
+       content.push(group);
+     }
+     choices('color','Color',variants);
+     choices('size','Talla',variants.filter(row=>row.color===chosen.color));
+     if(chosen.sizeGuide){
+       const guide=node('details');
+       guide.append(node('summary','Guía de tallas'),node('p',chosen.sizeGuide));
+       content.push(guide);
+     }
+     const count=node('span',quantity), step=node('div',null,'store-step');
+     step.append(node('span','Cantidad'),button('−',()=>{quantity=Math.max(1,quantity-1);count.textContent=quantity;}),count,button('+',()=>{quantity++;count.textContent=quantity;}));
+     content.push(step,button(editing?'Guardar selección':'Agregar al carrito',()=>{
+       if(editing)basket.delete(original);
+       basket.set(chosen,(basket.get(chosen)||0)+quantity);
+       saveBasket();updateFooter();
+       if(editing)foot.querySelector('.product-order').click();
+       else document.querySelector('#details').close();
+     },'cta'));
+     modal(chosen.name,content);
+   }
+   show();
+ }
  function openProduct(item){
    const content=[],photo=img(item.photo);
    if(photo){photo.className='product-detail-photo';content.push(photo);}
-   content.push(node('strong',formatPrice(item.price)));
+   content.push(node('strong',formatPrice(item.price)+(deli && item.unit?' / '+item.unit:'')));
+
    if(item.description)content.push(node('p',item.description));
    let quantity=1;
    const count=node('span','1'),step=node('div',null,'store-step');
-   step.append(node('span','Cantidad'),button('−',()=>{quantity=Math.max(1,quantity-1);count.textContent=quantity;}),count,button('+',()=>{quantity++;count.textContent=quantity;}));
+   step.append(node('span',deli && item.unit?'Cantidad ('+item.unit+')':'Cantidad'),button('−',()=>{quantity=Math.max(1,quantity-1);count.textContent=quantity;}),count,button('+',()=>{quantity++;count.textContent=quantity;}));
    content.push(step,button('Comprar · agregar al carrito',()=>{basket.set(item,(basket.get(item)||0)+quantity);saveBasket();document.querySelector('#details').close();updateFooter();},'cta'));
    modal(item.name,content);
  }
  function drawProducts(category){
+   currentCategory=category;
    grid.replaceChildren();
    for(const control of filters.children)control.setAttribute('aria-pressed',String(control.dataset.category===category));
-   for(const item of catalog){
-     if(category && (item.category||'General')!==category)continue;
+   const visible=clothing?Array.from(models.values(),variants=>variants[0]):catalog;
+   for(const item of visible){
+     if(category && categoryKey(categoryOf(item))!==categoryKey(category))continue;
+     if(shop && !item.name.toLocaleLowerCase().includes(search.value.trim().toLocaleLowerCase()))continue;
      const tile=node('article',null,'tile product-card');
-     const detail=button('',()=>openProduct(item),'product-preview');
+     const detail=button('',()=>clothing?openClothing(item):openProduct(item),'product-preview');
      const photo=img(item.photo);
      if(photo)detail.append(photo);
      const body=node('span',null,'tile-text');
-     body.append(node('strong',item.name),node('small',formatPrice(item.price)+(item.unit?' / '+item.unit:'')));
+     body.append(node('strong',item.name),node('small',formatPrice(item.price)+(!clothing && item.unit?' / '+item.unit:'')));
      detail.append(body);
-     const add=button('Comprar',()=>{
+     const add=button(deli?'+':'Comprar',()=>{
        basket.set(item,(basket.get(item)||0)+1);saveBasket();
        updateFooter();
      },'product-add');
      add.setAttribute('aria-label','Agregar '+item.name+' al carrito');
-     tile.append(detail,add);grid.append(tile);
+     tile.append(detail);if(!clothing)tile.append(add);grid.append(tile);
    }
+   if(shop && !grid.childElementCount)grid.append(node('p','No hay productos que coincidan con tu búsqueda.'));
  }
- if(catalog.length){
-   const categories=new Set(catalog.map(item=>item.category||'General'));
-   for(const label of categories){
+ if(catalog.length || clothing){
+   const labels=[...(shop?['']:[]),...(clothing?list(b.product_categories):[]),...catalog.map(categoryOf)];
+   const categories=new Map();
+   for(const name of labels)if(!categories.has(categoryKey(name)))categories.set(categoryKey(name),name);
+   for(const label of categories.values()){
      const control=button(label||'Todos',()=>drawProducts(label),'pill');control.dataset.category=label;filters.append(control);
    }
    filters.hidden=categories.size===1 && categories.has('General');drawProducts(categories.values().next().value);
  }
- if(!catalog.length && !pro){
+ if(!catalog.length && !pro && !clothing){
    filters.hidden=true;
    productPanel.append(node('p','Todavía no hay productos publicados.','sub'));
  }
@@ -418,7 +525,8 @@ function render(b){
    const msg=node('p',distance);const locate=button('Calcular mi distancia',()=>{if(!navigator.geolocation){msg.textContent='La ubicación no está disponible en este navegador.';return;}msg.textContent='Buscando tu ubicación…';navigator.geolocation.getCurrentPosition(({coords})=>{const rad=n=>n*Math.PI/180;const h=Math.sin(rad(b.latitude-coords.latitude)/2)**2+Math.cos(rad(coords.latitude))*Math.cos(rad(b.latitude))*Math.sin(rad(b.longitude-coords.longitude)/2)**2;const km=12742*Math.asin(Math.min(1,Math.sqrt(h)));distance='A '+km.toLocaleString('es-DO',{maximumFractionDigits:1})+' km en línea recta';msg.textContent=distance;summary.textContent=[b.address||b.city,distance].filter(Boolean).join(' · ');},()=>{msg.textContent='Puedes consultar la dirección y reservar aunque no compartas tu ubicación.';},{timeout:12000,maximumAge:60000});},'more');entries.push(locate,msg);
   }
   modal('Información',entries);
- });tabs.append(button('Reseñas',()=>reviews.click(),'pill'));info.append(node('strong','Información'),summary);if(phone)info.append(node('small',phone));facts.append(reviews,info);root.append(facts);updateFooter();
+ });if(shop)tabs.append(button('Información',()=>info.click(),'pill'));
+ tabs.append(button('Reseñas',()=>reviews.click(),'pill'));info.append(node('strong','Información'),summary);if(phone)info.append(node('small',phone));facts.append(reviews,info);if(!shop)root.append(facts);updateFooter();
  if(!pro && location.hash==='#escribir-resena')openReviews(true);
 }
 async function offerOwnerEditor(b){
