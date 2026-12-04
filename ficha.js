@@ -290,8 +290,18 @@ function render(b){
  }
  switchMode(tables && (!services.length || location.hash==='#mesas')?'tables':productMode);
  const sections=node('div',null,'catalog-sections');
+ const hairProfile=!pro && ['barberia','salon','mixto'].includes(b.category);
+ if(hairProfile){
+   if(portrait)desc.prepend(portrait);
+   sections.classList.add('booking-actions');
+   if(services.length)sections.append(button('Reservar',()=>{
+     switchMode(false);
+     servicePanel.scrollIntoView({block:'start'});
+     serviceGrid.querySelector('button')?.focus({preventScroll:true});
+   },'cta booking-start'));
+ }
  function section(label,items,empty,icon){
-   if(!items.length)return;
+   if(!items.length && !hairProfile)return;
    const row=button('',()=>{
      const cards=itemList(items,b.country);
      cards.forEach((card,i)=>{
@@ -330,11 +340,14 @@ function render(b){
    copy.append(node('strong',label),node('small',items[0]?.name || items[0]?.title || empty));
    const arrow=node('span','›','catalog-arrow');
    arrow.setAttribute('aria-hidden','true');
-   row.append(mark,copy,arrow);sections.append(row);
+   if(hairProfile)row.append(mark,node('strong',label));
+   else row.append(mark,copy,arrow);
+   sections.append(row);
  }
  section('Ofertas',offers,'Aún no hay ofertas','offer-tag');
  section('Membresías',plans,'Aún no hay membresías','member-card');
- if(sections.childElementCount)root.append(sections);
+ if(hairProfile)head.before(sections);
+ else if(sections.childElementCount)root.append(sections);
  const facts=node('div',null,'facts');
  const reviewTotal=node('small',ratingLabel(b)), feedback=node('div');
  function displayRatings(row){

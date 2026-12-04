@@ -133,3 +133,8 @@ footer .product-order{width:100%}
 
 .store-filters + .grid{grid-template-columns:1fr}.product-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.5rem;padding:.5rem;border-bottom:1px solid var(--line)}
 .product-card .product-preview{display:flex;align-items:center;gap:.85rem}.product-card .product-preview img{width:clamp(60px,20vw,108px);height:84px;object-fit:cover;border-radius:8px}.product-card .tile-text{padding:.4rem 0}.product-card .product-add{position:static}
+
+.booking-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+.booking-actions .booking-start{grid-column:1/-1;min-height:48px;border-radius:8px}
+.booking-actions .catalog-row{justify-content:center;gap:8px;min-height:48px;padding:8px;border-color:#222}
+.booking-actions .catalog-icon{flex-shrink:0}
