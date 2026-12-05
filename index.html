@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es">
-<head><link rel="preconnect" href="https://octopus-app-wmb69.ondigitalocean.app" crossorigin><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; script-src 'sha256-kwRfeu0J8Yk5AXTEO9EHfvLSwdk6l/4JCoQ8kRIrrvQ=' 'sha256-+rufvyAI22d9slgQF+60PsTLr9rkx7YgEm4QPyfjHHs=' 'sha256-1gSNJMwpI161dVL7F4ZK73f/vOCi+o8QR/k3CsAdZNo=' 'sha256-Myn8k+w1r3E9/4qJP4prz0jF8PJIb1jKXEUcarDYLgs=' 'sha256-/l3phoupZtzSW05SOqSEmzJAcvHoAK2o9HekUbrN4m8=' 'sha256-QFY9WDjvJen23YDLPzhy03Wf6WA8f+oBABrv4x+pKD0='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' https://octopus-app-wmb69.ondigitalocean.app; connect-src 'self' https://octopus-app-wmb69.ondigitalocean.app; base-uri 'none'; form-action 'self'; object-src 'none'">
+<head><link rel="preconnect" href="https://octopus-app-wmb69.ondigitalocean.app" crossorigin><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; script-src 'sha256-T5JfBrht6/2XPPtpXM+kqm5fgz/l0j5lz5sEWS7YTrU=' 'sha256-+rufvyAI22d9slgQF+60PsTLr9rkx7YgEm4QPyfjHHs=' 'sha256-d17N6ytC33jMaTPnLcqr8VrXdxeh9eZHYwjwt79xcpM=' 'sha256-Myn8k+w1r3E9/4qJP4prz0jF8PJIb1jKXEUcarDYLgs=' 'sha256-yGV6w93oT69cjaCbQlcVE4pZze3HA9DlJR8QsuRlID8=' 'sha256-QFY9WDjvJen23YDLPzhy03Wf6WA8f+oBABrv4x+pKD0='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' https://octopus-app-wmb69.ondigitalocean.app; connect-src 'self' https://octopus-app-wmb69.ondigitalocean.app; base-uri 'none'; form-action 'self'; object-src 'none'">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#151515">
@@ -194,8 +194,36 @@ dialog { border-radius: 27px; }
 #bienvenida #guest-entry {background:white;color:#111;text-decoration:none;font-weight:700}
 #bienvenida .entrada-opciones a {color:white;background:#080808;border:1px solid #777}
 </style><link rel="stylesheet" href="./portada-santiago.css">
+<style>
+@media (max-width:760px) {
+  body {background:white}
+  .app-header {height:54px}
+  .container {margin-inline:3.6vw;padding-top:12px}
+  .hero.santiago {height:clamp(215px,54vw,360px);border-radius:21px}
+  #filters {background:transparent;border:0;box-shadow:none;padding:0;margin:12px 0;gap:8px 0}
+  #filters[data-country="US"] {grid-template-columns:1.18fr .9fr 1.12fr}
+  #filters[data-country="US"] .country-field {grid-column:auto}
+  #filters label:has(.picker) {background:#f5f5f5;padding:8px 6px;gap:0}
+  #filters .picker-output {min-height:30px;background:transparent;border:0;padding-left:0;font-weight:650}
+  #filters #activate-location {border-radius:9px}
+  .catalog-controls {display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .category-tools strong,.category-title h3 {font-size:20px;letter-spacing:-.035em}
+  #categories {flex-wrap:nowrap}
+  section[aria-labelledby="results-heading"] > .section-heading {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #business-results .category-section {margin:16px 0}
+  #business-results .category-section + .category-section {border:0;padding:0}
+  #business-results .category-title {margin:0 0 5px;justify-content:space-between}
+  #business-results .business-rail {margin-right:-3.6vw;padding:0 3.6vw 2px 0;gap:10px}
+  #business-results .business-rail .catalog-card {flex-basis:71%;border:0;background:transparent;border-radius:0;box-shadow:none}
+  #business-results .business-rail .cover {aspect-ratio:2.85;border-radius:10px}
+  #business-results .business-rail .card-copy {padding:4px 6px}
+  #business-results .business-rail .reserve-label {display:none}
+  .reserva-dock {width:100%;bottom:0;padding:3px 0 max(3px,env(safe-area-inset-bottom));border-radius:0;background:white;border:0;border-top:1px solid #eee;box-shadow:none}
+  .reserva-dock a[aria-current=page] {background:white;text-decoration:underline;text-underline-offset:4px}
+}
+</style>
 <script defer src="./portada-santiago.js" integrity="sha256-Myn8k+w1r3E9/4qJP4prz0jF8PJIb1jKXEUcarDYLgs="></script>
-<script defer src="./actualizar.js?v=reserva8" data-app="reserva" integrity="sha256-kwRfeu0J8Yk5AXTEO9EHfvLSwdk6l/4JCoQ8kRIrrvQ="></script></head>
+<script defer src="./actualizar.js?v=reserva9" data-app="reserva" integrity="sha256-T5JfBrht6/2XPPtpXM+kqm5fgz/l0j5lz5sEWS7YTrU="></script></head>
 <body>
   <dialog id="bienvenida" aria-label="ANON Reserva">
     <div class="entrada" tabindex="-1" autofocus>
@@ -262,7 +290,7 @@ dialog { border-radius: 27px; }
   <nav class="reserva-dock" aria-label="Navegación principal"><a id="dock-home" href="#inicio" aria-current="page"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10.2 12 3l9 7.2v10.3h-6.3V14H9.3v6.5H3Z"/></svg><span data-i18n="home">Inicio</span></a><a id="dock-search" href="#buscar"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.4" cy="10.4" r="7.4"/><path d="m16 16 5 5"/></svg><span data-i18n="search">Buscar</span></a><a id="dock-myProfile" href="./citas.html?vista=perfil"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2"/><circle cx="12" cy="9" r="3"/><path d="M5.3 18c1.8-5 11.6-5 13.4 0"/></svg><span data-i18n="myProfile">Mi perfil</span></a></nav>
   <footer>ANON TECH LABS</footer>
   <noscript>Activa JavaScript para ver los negocios publicados.</noscript>
-  <script src="./geografia-eeuu.js" integrity="sha256-/l3phoupZtzSW05SOqSEmzJAcvHoAK2o9HekUbrN4m8="></script>
+  <script src="./geografia-eeuu.js?v=reserva9" integrity="sha256-yGV6w93oT69cjaCbQlcVE4pZze3HA9DlJR8QsuRlID8="></script>
   <script src="./distancia.js" integrity="sha256-QFY9WDjvJen23YDLPzhy03Wf6WA8f+oBABrv4x+pKD0="></script>
   <script>'use strict';
 
@@ -271,8 +299,9 @@ const endpoint = 'https://octopus-app-wmb69.ondigitalocean.app/api/plataforma/ca
 const businessCategories = [
   // Same categories as the Business profile, including its older free-text labels.
   ['barberia','Barberías','Barbershops',['Barbería','Barbershop','Barber shop','Barber shops']],
-  ['salon','Salones','Salons',['Salón de belleza','Salones de belleza','Beauty salon','Beauty salons']],
-  ['bar','Bares','Bars',[]],
+  ['salon','Salones de belleza','Salons',['Salones','Salón de belleza','Salones de belleza','Beauty salon','Beauty salons']],
+  ['bar','Bares y discotecas','Bars and clubs',['Bares','Bars','Discoteca','Discotecas']],
+  ['bebidas','Bebidas','Beverage stores',['Licorera','Liquor store']],
   ['cafeteria','Cafeterías','Cafés',['Café','Coffee shop']],
   ['restaurante','Restaurantes','Restaurants',['Restaurant']],
   ['mixto','Barbería y salón','Barbershop & salon',['Barberías y salones','Barber & salon']],
@@ -290,7 +319,7 @@ const businessCategories = [
   ["consultoria", "Consultoría", "Consulting", []],
   ["contabilidad", "Contabilidad e impuestos", "Accounting and tax services", []],
   ["floristeria", "Floristerías", "Florists", []],
-  ["ropa", "Ropa y accesorios", "Clothing and accessories", []],
+  ["ropa", "Tiendas de ropa", "Clothing stores", ["Ropa y accesorios","Clothing and accessories"]],
   ["fotografia", "Fotografía y video", "Photography and video", []],
   ["eventos", "Eventos y decoración", "Events and decor", []],
   ["negocio_movil", "Negocio móvil", "Mobile business", ["Negocio móvil", "Mobile business"]],
@@ -368,6 +397,7 @@ function textNode(tag, value, className) {
   if (className) node.className = className;
   return node;
 }
+const featuredCategories = ['bar','ropa','bebidas','salon','barberia'];
 function groups() {
   const map = new Map();
   for (const row of rows) {
@@ -378,7 +408,7 @@ function groups() {
 }
 function drawFilters() {
   const available = groups();
-  const keys = [...new Set([...businessCategories.map(c=>c[0]),...available.keys(),...(category?[category]:[])])];
+  const keys = [...new Set([...featuredCategories,...businessCategories.map(c=>c[0]),...available.keys(),...(category?[category]:[])])];
   const buttons = [ '', ...keys ].map(key => {
     const label = key ? categoryLabel(key) || available.get(key) || key.slice(7) : t('all');
     const active = key === category;
@@ -536,7 +566,7 @@ function drawResults() {
     return;
   }
   if (['score','recommended'].includes(el('sort').value) && !rows.some(r=>r.rating_count>0)) notice.append(textNode('p',t('noPublicScores')));
-  const categoryOrder = el('sort').value === 'distance' ? ['by-distance','unknown-distance'] : new Set([...businessCategories.map(c=>c[0]), ...sets.keys()]);
+  const categoryOrder = el('sort').value === 'distance' ? ['by-distance','unknown-distance'] : new Set([...featuredCategories,...businessCategories.map(c=>c[0]), ...sets.keys()]);
   for (const key of categoryOrder) {
     const list = sets.get(key);
     if (!list) continue;
@@ -549,10 +579,9 @@ function drawResults() {
       : available.get(key) || t('matches');
     heading.append(textNode('h3',label));
     const expanded = expandedCategories.has(key);
-    if (list.length > 5) {
-      const feminine = ['barberia','cafeteria','tienda','suplidora','ferreteria'].includes(key);
-      const action = language ? 'View all' : feminine ? 'Ver todas' : 'Ver todos';
-      const toggle = textNode('button',expanded ? (language?'Show less':'Ver menos') : action+' ('+list.length+')','category-toggle');
+    if (list.length > 1) {
+      const action = language ? 'View more' : 'Ver más';
+      const toggle = textNode('button',expanded ? (language?'Show less':'Ver menos') : action+' ›','category-toggle');
       toggle.type = 'button';
       toggle.setAttribute('aria-expanded',String(expanded));
       toggle.setAttribute('aria-label',toggle.textContent+' · '+label);

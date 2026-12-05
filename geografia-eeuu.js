@@ -442,6 +442,7 @@ const usCatalogGeography = (() => {
   const nycAliases = new Set(['nyc','new york city','nueva york','brooklyn','bronx','the bronx','manhattan','queens','staten island']);
   function cityName(value) {
     const name = String(value || '').split(',')[0].trim();
+    if (normalize(name) === 'pompano') return 'Pompano Beach';
     return nycAliases.has(normalize(name)) ? 'New York' : name;
   }
   function stateCode(value) {
