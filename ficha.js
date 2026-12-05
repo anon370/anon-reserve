@@ -1,5 +1,5 @@
 import {rentalSection} from './alquileres.js?v=reserva8';
-import {tableCart} from './mesas.js';
+import {tableCart} from './mesas.js?v=reserva12';
 import {categoryPhoto, money} from "./servicio-visual.js";
 import {bookingRatingForm} from './valoraciones.js?v=resenas-negocios';
 const base='https://octopus-app-wmb69.ondigitalocean.app/api/plataforma/';
@@ -216,10 +216,11 @@ function render(b){
  head.prepend(tabs);
  let tableMode=false, tables=null;
  const tablesPanel=node('section');tablesPanel.hidden=true;root.append(tablesPanel);
+ const needsTable=()=>tables?.hasTable() || (basket.size>0 && (!b.simulated_catalog_payments || [...basket.keys()].some(i=>!i.simulation_key)));
  function switchMode(value){
    tableMode=value==='tables';
    tablesPanel.hidden=!tableMode;
-   tables?.setVisible(tableMode || (value===true && (basket.size>0 || tables.hasTable())));
+   tables?.setVisible(tableMode || (value===true && needsTable()));
    if(tableMode){
      productPanel.hidden=true;servicePanel.hidden=true;
      for(const tab of tabs.children)tab.setAttribute('aria-pressed',String(tab.dataset.mode==='tables'));
@@ -232,11 +233,15 @@ function render(b){
    updateFooter();
  }
  function simulatedPurchase(items, fromCart=false) {
+   const attemptKey='anon-reserva:pago:'+b.id;
+   const signature=JSON.stringify(items);
    let requestId;
    const pay=button('Confirmar pago simulado',async()=>{
      pay.disabled=true;
-     requestId ||= crypto.randomUUID();
      try {
+       const prior=JSON.parse(sessionStorage.getItem(attemptKey)||'null');
+       requestId ||= prior?.signature===signature ? prior.id : crypto.randomUUID();
+       sessionStorage.setItem(attemptKey,JSON.stringify({signature,id:requestId}));
        const {api}=await import('https://octopus-app-wmb69.ondigitalocean.app/api/plataforma/ui/mercado.js');
        const session=await api('auth/session/');
        if(!session.authenticated){
@@ -247,16 +252,22 @@ function render(b){
        }
        const receipt=await api('simulated-catalog/'+b.id+'/checkout/','POST',{items,request_id:requestId});
        if(!receipt.simulated)throw Error('Revisa la confirmación del pago.');
+       sessionStorage.removeItem(attemptKey);
        if(fromCart){basket.clear();saveBasket();updateFooter();}
-       modal('Recibo simulado',[node('p','Pago registrado · '+formatPrice(receipt.total/100))]);
+       const receiptLines=[node('strong','Pedido AN-'+receipt.receipt),node('p',b.name),node('p','Pago registrado · '+formatPrice(receipt.total/100))];
+       if(['bar','restaurante','bar_restaurante'].includes(b.category)){
+         const tracking=node('a','Seguir mi pedido','cta');tracking.href='./citas.html?vista=pedidos&pedido='+encodeURIComponent(receipt.receipt);receiptLines.push(tracking);
+       }
+       modal('Recibo simulado',receiptLines);
      } catch(error){pay.after(node('p',error.message));pay.disabled=false;}
    },'cta');
    return pay;
  }
  function updateFooter(){
-   if(tables && (tableMode || (productMode && (basket.size || tables.hasTable())))){
+   if(tables && (tableMode || (productMode && needsTable()))){
      tables.setVisible(true);tables.updateFooter();return;
    }
+   tables?.setVisible(false);
    if(!productMode){showAction();return;}
    foot.replaceChildren();foot.hidden=!basket.size;
    if(!basket.size)return;

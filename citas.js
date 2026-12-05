@@ -643,6 +643,26 @@ async function showPayment(id, sessionId) {
 
 const account = identity(async session => {
   activeCustomer = session.user?.id || session.user?.email;
+  if(route.get('vista')==='pedidos'){
+    view('receipt','Mis pedidos');el('receipt-detail').textContent='';
+    const target=el('booking-payment'),labels={new:'Pedido recibido en el negocio',preparing:'En preparación',ready:'Listo para retirar',delivered:'Entregado'};
+    let working=false;
+    async function update(){
+      if(working||document.hidden)return;working=true;
+      try{
+        const {orders}=await api('dining/mine/');
+        const focus=route.get('pedido');
+        if(focus)orders.sort((a,b)=>Number(b.id===focus)-Number(a.id===focus));
+        const cards=orders.map(o=>{
+          const card=node('article');card.append(node('h3','AN-'+o.id+' · '+o.business),node('strong',labels[o.status]),
+            ...o.lines.map(l=>node('p',l.quantity+' × '+l.name)),node('p',new Intl.NumberFormat('es-DO',{style:'currency',currency:o.currency}).format(o.total/100)));
+          return card;
+        });
+        target.replaceChildren(...(cards.length?cards:[node('p','Todavía no tienes pedidos.')]));
+      }catch(error){notice(error.message);}finally{working=false;}
+    }
+    await update();setInterval(update,8000);document.addEventListener('visibilitychange',update);return;
+  }
   if(tableLogin){location.replace(businessURL()+'#mesas');return;}
   if(route.has('facturaDirecta')) {await showDirectInvoice(route.get('facturaDirecta'));return;}
   if(route.has('facturaSimulada')){

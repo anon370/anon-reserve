@@ -72,6 +72,13 @@ export function tableCart({business:b, panel, foot, basket, saveBasket, read, mo
     const lines=[node('strong',pick.name),node('p',day.value+' · '+stamp.format(new Date(time.value))),
       node('p','Precio de mesa · '+format(base)),node('p','Anticipo '+percent+' % · '+format(deposit))];
     lines.push(button('Cambiar mesa',()=>{document.querySelector('#details').close();chooseTables();},'pill'));
+    if(b.simulated_catalog_payments && basket.size && [...basket.keys()].every(i=>i.simulation_key)){
+      lines.push(button('Comprar solo los productos',()=>{
+        saved.group='';draw();
+        document.querySelector('#details').close();
+        seeProducts();
+      },'pill'));
+    }
     const items=[];
     for(const [item,qty] of basket){
       items.push({key:item.cart_key,qty});
