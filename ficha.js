@@ -101,14 +101,17 @@ function render(b){
  root.append(head);
  const barber=!pro && b.category==='barberia';
  const serviceGrid=node('div',null,(barber||salonBooking)?'service-list':'grid');const servicePanel=node('section');servicePanel.append(serviceGrid);root.append(servicePanel);let selected=services.find(s=>s.id===q.get('servicio'))||services[0];
- function checkout(lines, total, actions=[]) {
-   const pay=node('button','Pagar','cta');
-   pay.type='button';
-   pay.disabled=true;
-   modal('Resumen de compra',[
-     node('p',b.name),...lines,node('strong',total),
-     node('p','Los pagos están deshabilitados por el momento.'),pay,...actions
-   ]);
+ function checkout(lines, total, actions=[], payment=null) {
+   const content=[node('p',b.name),...lines,node('strong',total)];
+   if(payment){
+     content.push(node('p','Pago simulado · Sin cargo real.'),payment);
+   }else{
+     const pay=node('button','Pagar','cta');
+     pay.type='button';
+     pay.disabled=true;
+     content.push(node('p','Los pagos están deshabilitados por el momento.'),pay);
+   }
+   modal('Resumen de compra',[...content,...actions]);
  }
  function showAction(){
   foot.replaceChildren();foot.hidden=!selected;if(!selected)return;
@@ -228,16 +231,23 @@ function render(b){
    for(const tab of tabs.children)tab.setAttribute('aria-pressed',String(tab.dataset.mode===(value?'products':'services')));
    updateFooter();
  }
- function simulatedPurchase(items) {
+ function simulatedPurchase(items, fromCart=false) {
    let requestId;
    const pay=button('Confirmar pago simulado',async()=>{
      pay.disabled=true;
      requestId ||= crypto.randomUUID();
      try {
        const {api}=await import('https://octopus-app-wmb69.ondigitalocean.app/api/plataforma/ui/mercado.js');
+       const session=await api('auth/session/');
+       if(!session.authenticated){
+         const login=node('a','Iniciar sesión');
+         login.href='./citas.html?vista=perfil';
+         modal('Inicia sesión para pagar',[node('p','Accede a tu cuenta de ANON Reserva para completar la compra simulada.'),login]);
+         return;
+       }
        const receipt=await api('simulated-catalog/'+b.id+'/checkout/','POST',{items,request_id:requestId});
        if(!receipt.simulated)throw Error('Revisa la confirmación del pago.');
-       basket.clear();saveBasket();updateFooter();
+       if(fromCart){basket.clear();saveBasket();updateFooter();}
        modal('Recibo simulado',[node('p','Pago registrado · '+formatPrice(receipt.total/100))]);
      } catch(error){pay.after(node('p',error.message));pay.disabled=false;}
    },'cta');
@@ -278,7 +288,7 @@ function render(b){
    if(shop)lines.unshift(node('p',[b.name,b.city].filter(Boolean).join(' · ')));
    lines.push(node('strong',totalLabel));
    if(b.simulated_catalog_payments && allPriced && [...basket.keys()].every(i=>i.simulation_key))
-     lines.push(simulatedPurchase([...basket].map(([item,quantity])=>({key:item.simulation_key,quantity}))));
+     lines.push(simulatedPurchase([...basket].map(([item,quantity])=>({key:item.simulation_key,quantity})),true));
    if(shop)lines.push(button('Seguir comprando',()=>document.querySelector('#details').close(),'more'));
    foot.append(button('Ver carrito · '+total,()=>modal(shop?'Tu carrito':'Carrito · '+b.name,lines),'cta product-order'));
  }
@@ -424,6 +434,7 @@ function render(b){
          const saving=item.discount??(regular!=null && item.price!=null?Math.max(0,Number(regular)-Number(item.price)):null);
          if(saving!=null && saving>0)lines.push(node('p','Ahorras · '+formatPrice(saving)));
          if(item.uses)lines.push(node('p',item.uses+' visitas'));
+         let payment=null;
          if(!pro && item.purchase_key && item.price!=null){
            const save=button('Guardar como pendiente',async()=>{
              save.disabled=true;
@@ -436,9 +447,9 @@ function render(b){
              }catch(error){save.after(node('p',error.message));save.disabled=false;}
            });
            actions.push(save);
-           if(b.simulated_catalog_payments && item.simulation_key)actions.push(simulatedPurchase([{key:item.simulation_key,quantity:1}]));
+           if(b.simulated_catalog_payments && item.simulation_key)payment=simulatedPurchase([{key:item.simulation_key,quantity:1}]);
          }
-         checkout(lines,total,actions);
+         checkout(lines,total,actions,payment);
        }));
      });
      modal(label,cards.length?cards:[node('p',empty)]);
