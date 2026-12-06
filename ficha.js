@@ -29,7 +29,7 @@ async function load(){
    throw Error('Este profesional ya no está publicado.');
  }
 }
-const labels={bebidas:"Tienda de bebidas",barberia:'Barbería',salon:'Salón',mixto:'Barbería y salón',cafeteria:'Cafetería',bar_restaurante:'Bar y restaurante',bar:'Bar',restaurante:'Restaurante',negocio_movil:'Negocio móvil',rent_car:'Rent Car — Alquiler de vehículos',suplidora:'Suplidora',otro:'Negocio'};
+const labels={ferreteria:'Ferretería',bebidas:"Tienda de bebidas",barberia:'Barbería',salon:'Salón',mixto:'Barbería y salón',cafeteria:'Cafetería',bar_restaurante:'Bar y restaurante',bar:'Bar',restaurante:'Restaurante',negocio_movil:'Negocio móvil',rent_car:'Rent Car — Alquiler de vehículos',suplidora:'Suplidora',otro:'Negocio'};
 function barberPhoto(service,name){
  const hint=(name||'').toLowerCase();
  const style=/ceja|brow/.test(hint)?'cejas':/barba|beard/.test(hint)?'barba':/corte|cabello|pelo|fade|haircut/.test(hint)?'corte':null;
@@ -51,8 +51,8 @@ function render(b){
  let professional = people[0];
  const deli = !pro && b.category === 'deli';
  const clothing = !pro && b.category === 'ropa';
- const beverages = !pro && b.category==='bebidas';
- const shop = deli || clothing || beverages;
+ const pickupStore = !pro && ['bebidas','ferreteria'].includes(b.category);
+ const shop = deli || clothing || pickupStore;
  document.body.classList.toggle('deli-store', deli);
  document.body.classList.toggle('clothing-store', clothing);
  const formatPrice = value => money(value, b.country);
@@ -71,10 +71,10 @@ function render(b){
  const ratingLabel = row => row.rating_count
    ? '★ '+Number(row.rating_average).toFixed(1)+' · '+row.rating_count+(row.rating_count===1?' reseña':' reseñas')
    : 'Sin reseñas todavía';
- const ratingText=node(beverages?'span':'p',ratingLabel(b),'rating');
+ const ratingText=node(pickupStore?'span':'p',ratingLabel(b),'rating');
  const region=b.country==='US' ? [b.state_code || b.listing?.state_code,b.listing?.postal].filter(Boolean).join(' ') : '';
  const fullAddress=[b.address,region].filter(Boolean).join(', ');
- if(fullAddress && (!shop || beverages)) desc.append(node('p',fullAddress));
+ if(fullAddress && (!shop || pickupStore)) desc.append(node('p',fullAddress));
  const directions=window.businessDirections({...b,address:fullAddress});
  if(directions) desc.append(directions);
  if(phone && !shop){
@@ -82,7 +82,7 @@ function render(b){
    call.href='tel:'+phone.replace(/[^0-9+]/g,'');
    line.append(call);desc.append(line);
  }
- if(beverages){
+ if(pickupStore){
    const ratings=button('',()=>openReviews(),'pill');
    ratings.append(ratingText);
    desc.append(ratings);
@@ -241,10 +241,10 @@ function render(b){
  function simulatedPurchase(items, fromCart=false) {
    const attemptKey='anon-reserva:pago:'+b.id;
    let requestId;
-   const pay=button(beverages?'Confirmar compra de bebidas (pago simulado)':'Confirmar pago simulado',async()=>{
+   const pay=button(b.category==='bebidas'?'Confirmar compra de bebidas (pago simulado)':'Confirmar pago simulado',async()=>{
      pay.disabled=true;
      try {
-       const delivery=beverages?{fulfillment:'pickup',address:''}:{};
+       const delivery=pickupStore?{fulfillment:'pickup',address:''}:{};
        const signature=JSON.stringify([items,delivery]);
        const prior=JSON.parse(sessionStorage.getItem(attemptKey)||'null');
        requestId = prior?.signature===signature ? prior.id : crypto.randomUUID();
@@ -262,13 +262,13 @@ function render(b){
        sessionStorage.removeItem(attemptKey);
        if(fromCart){basket.clear();saveBasket();updateFooter();}
        const receiptLines=[node('strong','Pedido AN-'+receipt.receipt),node('p',b.name),node('p','Pago registrado · '+formatPrice(receipt.total/100))];
-       if(['bar','restaurante','bar_restaurante','bebidas'].includes(b.category)){
+       if(['bar','restaurante','bar_restaurante','bebidas','ferreteria'].includes(b.category)){
          const tracking=node('a','Seguir mi pedido','cta');tracking.href='./citas.html?vista=pedidos&pedido='+encodeURIComponent(receipt.receipt);receiptLines.push(tracking);
        }
        modal('Recibo simulado',receiptLines);
      } catch(error){pay.after(node('p',error.message));pay.disabled=false;}
    },'cta');
-   if(beverages){const form=node('div');form.append(node('strong','Recoger en tienda'),node('p',fullAddress||b.name),pay);return form;}
+   if(pickupStore){const form=node('div');form.append(node('strong','Recoger en tienda'),node('p',fullAddress||b.name),pay);return form;}
    return pay;
  }
  function updateFooter(){
@@ -304,7 +304,7 @@ function render(b){
    }
    const total=allPriced?formatPrice(totalCents/100):'Total por confirmar';
    const totalLabel=allPriced?'Total · '+total:'Total por confirmar';
-   if(beverages)lines.unshift(node('p','Recoger en tienda · '+(b.address || b.name)));
+   if(pickupStore)lines.unshift(node('p','Recoger en tienda · '+(b.address || b.name)));
    if(shop)lines.unshift(node('p',[b.name,b.city].filter(Boolean).join(' · ')));
    lines.push(node('strong',totalLabel));
    if(b.simulated_catalog_payments && allPriced && [...basket.keys()].every(i=>i.simulation_key))
@@ -381,20 +381,20 @@ function render(b){
  function openProduct(item){
    const content=[],photo=img(item.photo);
    if(photo){photo.className='product-detail-photo';content.push(photo);}
-   content.push(node('strong',formatPrice(item.price)+(deli && item.unit?' / '+item.unit:'')));
+   content.push(node('strong',formatPrice(item.price)+((deli || b.category==='ferreteria') && item.unit?' / '+item.unit:'')));
 
    if(item.description)content.push(node('p',item.description));
    let quantity=1;
    const count=node('span','1'),step=node('div',null,'store-step');
-   step.append(node('span',deli && item.unit?'Cantidad ('+item.unit+')':'Cantidad'),button('−',()=>{quantity=Math.max(1,quantity-1);count.textContent=quantity;}),count,button('+',()=>{quantity++;count.textContent=quantity;}));
+   step.append(node('span',(deli || b.category==='ferreteria') && item.unit?'Cantidad ('+item.unit+')':'Cantidad'),button('−',()=>{quantity=Math.max(1,quantity-1);count.textContent=quantity;}),count,button('+',()=>{quantity++;count.textContent=quantity;}));
    let pack=1;
-   if(beverages){
+   if(b.category==='bebidas'){
      const label=node('label','Presentación '),selector=node('select');
      for(const [size,text] of [[1,'Unidad'],[6,'Paquete de 6'],[24,'Caja de 24']])selector.add(new Option(text,size));
      selector.onchange=()=>{pack=Number(selector.value);content.find(e=>e.tagName==='STRONG').textContent=formatPrice(item.price*pack);};
      label.append(selector);content.push(label);
    }
-   content.push(step,button('Comprar · agregar al carrito',()=>{const units=(basket.get(item)||0)+quantity*pack;if(beverages&&units>100){step.after(node('p','Máximo 100 unidades por producto.'));return;}basket.set(item,units);saveBasket();document.querySelector('#details').close();updateFooter();},'cta'));
+   content.push(step,button('Comprar · agregar al carrito',()=>{const units=(basket.get(item)||0)+quantity*pack;if(pickupStore&&units>100){step.after(node('p','Máximo 100 unidades por producto.'));return;}basket.set(item,units);saveBasket();document.querySelector('#details').close();updateFooter();},'cta'));
    modal(item.name,content);
  }
  function drawProducts(category){
@@ -413,7 +413,7 @@ function render(b){
      body.append(node('strong',item.name),node('small',formatPrice(item.price)+(!clothing && item.unit?' / '+item.unit:'')));
      detail.append(body);
      const add=button(deli?'+':'Comprar',()=>{
-       if(beverages){openProduct(item);return;}
+       if(pickupStore){openProduct(item);return;}
        basket.set(item,(basket.get(item)||0)+1);saveBasket();
        updateFooter();
      },'product-add');
@@ -448,7 +448,7 @@ function render(b){
    },'cta booking-start'));
  }
  function section(label,items,empty,icon){
-   if(!items.length && !hairProfile && !beverages)return;
+   if(!items.length && !hairProfile && !pickupStore)return;
    const row=button('',()=>{
      const cards=itemList(items,b.country);
      cards.forEach((card,i)=>{
@@ -490,7 +490,7 @@ function render(b){
    arrow.setAttribute('aria-hidden','true');
    if(hairProfile)row.append(mark,node('strong',label));
    else row.append(mark,copy,arrow);
-   if(beverages)tabs.append(button(label,()=>row.click(),'pill'));
+   if(pickupStore)tabs.append(button(label,()=>row.click(),'pill'));
    else sections.append(row);
  }
  section('Ofertas',offers,'Aún no hay ofertas','offer-tag');
@@ -524,7 +524,7 @@ function render(b){
        status.textContent='Las reseñas de este negocio las escriben sus clientes.';
        return;
      }
-     if(beverages){
+     if(pickupStore){
        let receipt=q.get('pedido');
        if(!receipt){
          const {orders}=await api('dining/mine/');
