@@ -29,7 +29,7 @@ async function load(){
    throw Error('Este profesional ya no está publicado.');
  }
 }
-const labels={barberia:'Barbería',salon:'Salón',mixto:'Barbería y salón',cafeteria:'Cafetería',bar_restaurante:'Bar y restaurante',bar:'Bar',restaurante:'Restaurante',negocio_movil:'Negocio móvil',rent_car:'Rent Car — Alquiler de vehículos',suplidora:'Suplidora',otro:'Negocio'};
+const labels={bebidas:"Tienda de bebidas",barberia:'Barbería',salon:'Salón',mixto:'Barbería y salón',cafeteria:'Cafetería',bar_restaurante:'Bar y restaurante',bar:'Bar',restaurante:'Restaurante',negocio_movil:'Negocio móvil',rent_car:'Rent Car — Alquiler de vehículos',suplidora:'Suplidora',otro:'Negocio'};
 function barberPhoto(service,name){
  const hint=(name||'').toLowerCase();
  const style=/ceja|brow/.test(hint)?'cejas':/barba|beard/.test(hint)?'barba':/corte|cabello|pelo|fade|haircut/.test(hint)?'corte':null;
@@ -51,7 +51,8 @@ function render(b){
  let professional = people[0];
  const deli = !pro && b.category === 'deli';
  const clothing = !pro && b.category === 'ropa';
- const shop = deli || clothing;
+ const beverages = !pro && b.category==='bebidas';
+ const shop = deli || clothing || beverages;
  document.body.classList.toggle('deli-store', deli);
  document.body.classList.toggle('clothing-store', clothing);
  const formatPrice = value => money(value, b.country);
@@ -234,13 +235,20 @@ function render(b){
  }
  function simulatedPurchase(items, fromCart=false) {
    const attemptKey='anon-reserva:pago:'+b.id;
-   const signature=JSON.stringify(items);
+   const choice=node('select'),address=node('input');
+   choice.add(new Option('Recoger en tienda','pickup'));choice.add(new Option('A domicilio','delivery'));
+   address.placeholder='Dirección de entrega';address.setAttribute('aria-label',address.placeholder);address.maxLength=240;address.hidden=true;
+   choice.onchange=()=>{address.hidden=choice.value!=='delivery';};
+   choice.setAttribute('aria-label','Forma de entrega');
    let requestId;
-   const pay=button('Confirmar pago simulado',async()=>{
+   const pay=button(beverages?'Confirmar compra de bebidas (pago simulado)':'Confirmar pago simulado',async()=>{
      pay.disabled=true;
      try {
+       const delivery=beverages?{fulfillment:choice.value,address:choice.value==='delivery'?address.value.trim():''}:{};
+       if(delivery.fulfillment==='delivery'&&!delivery.address)throw Error('Indica la dirección de entrega.');
+       const signature=JSON.stringify([items,delivery]);
        const prior=JSON.parse(sessionStorage.getItem(attemptKey)||'null');
-       requestId ||= prior?.signature===signature ? prior.id : crypto.randomUUID();
+       requestId = prior?.signature===signature ? prior.id : crypto.randomUUID();
        sessionStorage.setItem(attemptKey,JSON.stringify({signature,id:requestId}));
        const {api}=await import('https://octopus-app-wmb69.ondigitalocean.app/api/plataforma/ui/mercado.js');
        const session=await api('auth/session/');
@@ -250,17 +258,18 @@ function render(b){
          modal('Inicia sesión para pagar',[node('p','Accede a tu cuenta de ANON Reserva para completar la compra simulada.'),login]);
          return;
        }
-       const receipt=await api('simulated-catalog/'+b.id+'/checkout/','POST',{items,request_id:requestId});
+       const receipt=await api('simulated-catalog/'+b.id+'/checkout/','POST',{items,request_id:requestId,...delivery});
        if(!receipt.simulated)throw Error('Revisa la confirmación del pago.');
        sessionStorage.removeItem(attemptKey);
        if(fromCart){basket.clear();saveBasket();updateFooter();}
        const receiptLines=[node('strong','Pedido AN-'+receipt.receipt),node('p',b.name),node('p','Pago registrado · '+formatPrice(receipt.total/100))];
-       if(['bar','restaurante','bar_restaurante'].includes(b.category)){
+       if(['bar','restaurante','bar_restaurante','bebidas'].includes(b.category)){
          const tracking=node('a','Seguir mi pedido','cta');tracking.href='./citas.html?vista=pedidos&pedido='+encodeURIComponent(receipt.receipt);receiptLines.push(tracking);
        }
        modal('Recibo simulado',receiptLines);
      } catch(error){pay.after(node('p',error.message));pay.disabled=false;}
    },'cta');
+   if(beverages){const form=node('div');form.append(choice,address,pay);return form;}
    return pay;
  }
  function updateFooter(){
@@ -296,6 +305,7 @@ function render(b){
    }
    const total=allPriced?formatPrice(totalCents/100):'Total por confirmar';
    const totalLabel=allPriced?'Total · '+total:'Total por confirmar';
+   if(beverages)lines.unshift(node('p','Recoger en tienda · '+(b.address || b.name)));
    if(shop)lines.unshift(node('p',[b.name,b.city].filter(Boolean).join(' · ')));
    lines.push(node('strong',totalLabel));
    if(b.simulated_catalog_payments && allPriced && [...basket.keys()].every(i=>i.simulation_key))
@@ -378,7 +388,14 @@ function render(b){
    let quantity=1;
    const count=node('span','1'),step=node('div',null,'store-step');
    step.append(node('span',deli && item.unit?'Cantidad ('+item.unit+')':'Cantidad'),button('−',()=>{quantity=Math.max(1,quantity-1);count.textContent=quantity;}),count,button('+',()=>{quantity++;count.textContent=quantity;}));
-   content.push(step,button('Comprar · agregar al carrito',()=>{basket.set(item,(basket.get(item)||0)+quantity);saveBasket();document.querySelector('#details').close();updateFooter();},'cta'));
+   let pack=1;
+   if(beverages){
+     const label=node('label','Presentación '),selector=node('select');
+     for(const [size,text] of [[1,'Unidad'],[6,'Paquete de 6'],[24,'Caja de 24']])selector.add(new Option(text,size));
+     selector.onchange=()=>{pack=Number(selector.value);content.find(e=>e.tagName==='STRONG').textContent=formatPrice(item.price*pack);};
+     label.append(selector);content.push(label);
+   }
+   content.push(step,button('Comprar · agregar al carrito',()=>{const units=(basket.get(item)||0)+quantity*pack;if(beverages&&units>100){step.after(node('p','Máximo 100 unidades por producto.'));return;}basket.set(item,units);saveBasket();document.querySelector('#details').close();updateFooter();},'cta'));
    modal(item.name,content);
  }
  function drawProducts(category){
@@ -397,6 +414,7 @@ function render(b){
      body.append(node('strong',item.name),node('small',formatPrice(item.price)+(!clothing && item.unit?' / '+item.unit:'')));
      detail.append(body);
      const add=button(deli?'+':'Comprar',()=>{
+       if(beverages){openProduct(item);return;}
        basket.set(item,(basket.get(item)||0)+1);saveBasket();
        updateFooter();
      },'product-add');

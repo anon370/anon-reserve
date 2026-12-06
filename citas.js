@@ -654,8 +654,21 @@ const account = identity(async session => {
         const focus=route.get('pedido');
         if(focus)orders.sort((a,b)=>Number(b.id===focus)-Number(a.id===focus));
         const cards=orders.map(o=>{
-          const card=node('article');card.append(node('h3','AN-'+o.id+' · '+o.business),node('strong',labels[o.status]),
+          const card=node('article');card.append(node('h3','AN-'+o.id+' · '+o.business),node('strong',o.mode==='delivery'&&o.status==='ready'?'Listo para entregar a domicilio':labels[o.status]),
             ...o.lines.map(l=>node('p',l.quantity+' × '+l.name)),node('p',new Intl.NumberFormat('es-DO',{style:'currency',currency:o.currency}).format(o.total/100)));
+          if(o.mode==='delivery')card.append(node('p','Entrega a domicilio · '+o.destination));
+          if(o.pickup){
+            card.append(node('p','Pagado · Recoger en '+(o.destination||o.pickup)));
+            if(o.status==='ready'){
+              card.append(node('strong','Código de recogida: '+o.code));
+              if(o.arrived)card.append(node('p','La tienda recibió tu aviso de llegada.'));
+              else{
+                const arrival=node('button','Ya llegué');
+                arrival.onclick=async()=>{arrival.disabled=true;try{await api('dining/pickup/'+encodeURIComponent(o.id)+'/arrival/','POST',{});await update();}catch(e){notice(e.message);arrival.disabled=false;}};
+                card.append(arrival);
+              }
+            }
+          }
           return card;
         });
         target.replaceChildren(...(cards.length?cards:[node('p','Todavía no tienes pedidos.')]));
