@@ -1,7 +1,7 @@
 import {rentalSection} from './alquileres.js?v=reserva8';
 import {tableCart} from './mesas.js?v=reserva12';
 import {categoryPhoto, money} from "./servicio-visual.js";
-import {bookingRatingForm} from './valoraciones.js?v=resenas-negocios';
+import {bookingRatingForm, ratingForm} from './valoraciones.js?v=resenas-negocios';
 const base='https://octopus-app-wmb69.ondigitalocean.app/api/plataforma/';
 const q=new URLSearchParams(location.search), pro=q.get('profesional'), id=pro||q.get('negocio');
 const root=document.querySelector('#profile'), foot=document.querySelector('#action');
@@ -71,10 +71,10 @@ function render(b){
  const ratingLabel = row => row.rating_count
    ? '★ '+Number(row.rating_average).toFixed(1)+' · '+row.rating_count+(row.rating_count===1?' reseña':' reseñas')
    : 'Sin reseñas todavía';
- const ratingText=node('p',ratingLabel(b),'rating');
+ const ratingText=node(beverages?'span':'p',ratingLabel(b),'rating');
  const region=b.country==='US' ? [b.state_code || b.listing?.state_code,b.listing?.postal].filter(Boolean).join(' ') : '';
  const fullAddress=[b.address,region].filter(Boolean).join(', ');
- if(fullAddress && !shop) desc.append(node('p',fullAddress));
+ if(fullAddress && (!shop || beverages)) desc.append(node('p',fullAddress));
  const directions=window.businessDirections({...b,address:fullAddress});
  if(directions) desc.append(directions);
  if(phone && !shop){
@@ -82,7 +82,12 @@ function render(b){
    call.href='tel:'+phone.replace(/[^0-9+]/g,'');
    line.append(call);desc.append(line);
  }
- if(!shop)desc.append(ratingText);
+ if(beverages){
+   const ratings=button('',()=>openReviews(),'pill');
+   ratings.append(ratingText);
+   desc.append(ratings);
+   if(b.description)desc.append(node('h2','Sobre nosotros'), node('p',b.description));
+ }else if(!shop)desc.append(ratingText);
  title.append(desc);root.append(title);
  if(!pro && b.category==='rent_car')root.append(rentalSection({b,q,node,button,modal,img,read,money}));
  const photos=list(b.business_photos);
@@ -235,17 +240,11 @@ function render(b){
  }
  function simulatedPurchase(items, fromCart=false) {
    const attemptKey='anon-reserva:pago:'+b.id;
-   const choice=node('select'),address=node('input');
-   choice.add(new Option('Recoger en tienda','pickup'));choice.add(new Option('A domicilio','delivery'));
-   address.placeholder='Dirección de entrega';address.setAttribute('aria-label',address.placeholder);address.maxLength=240;address.hidden=true;
-   choice.onchange=()=>{address.hidden=choice.value!=='delivery';};
-   choice.setAttribute('aria-label','Forma de entrega');
    let requestId;
    const pay=button(beverages?'Confirmar compra de bebidas (pago simulado)':'Confirmar pago simulado',async()=>{
      pay.disabled=true;
      try {
-       const delivery=beverages?{fulfillment:choice.value,address:choice.value==='delivery'?address.value.trim():''}:{};
-       if(delivery.fulfillment==='delivery'&&!delivery.address)throw Error('Indica la dirección de entrega.');
+       const delivery=beverages?{fulfillment:'pickup',address:''}:{};
        const signature=JSON.stringify([items,delivery]);
        const prior=JSON.parse(sessionStorage.getItem(attemptKey)||'null');
        requestId = prior?.signature===signature ? prior.id : crypto.randomUUID();
@@ -269,7 +268,7 @@ function render(b){
        modal('Recibo simulado',receiptLines);
      } catch(error){pay.after(node('p',error.message));pay.disabled=false;}
    },'cta');
-   if(beverages){const form=node('div');form.append(choice,address,pay);return form;}
+   if(beverages){const form=node('div');form.append(node('strong','Recoger en tienda'),node('p',fullAddress||b.name),pay);return form;}
    return pay;
  }
  function updateFooter(){
@@ -449,7 +448,7 @@ function render(b){
    },'cta booking-start'));
  }
  function section(label,items,empty,icon){
-   if(!items.length && !hairProfile)return;
+   if(!items.length && !hairProfile && !beverages)return;
    const row=button('',()=>{
      const cards=itemList(items,b.country);
      cards.forEach((card,i)=>{
@@ -491,7 +490,8 @@ function render(b){
    arrow.setAttribute('aria-hidden','true');
    if(hairProfile)row.append(mark,node('strong',label));
    else row.append(mark,copy,arrow);
-   sections.append(row);
+   if(beverages)tabs.append(button(label,()=>row.click(),'pill'));
+   else sections.append(row);
  }
  section('Ofertas',offers,'Aún no hay ofertas','offer-tag');
  section('Membresías',plans,'Aún no hay membresías','member-card');
@@ -522,6 +522,26 @@ function render(b){
      }
      if(session.workspaces?.some(workspace=>workspace.id===b.id)){
        status.textContent='Las reseñas de este negocio las escriben sus clientes.';
+       return;
+     }
+     if(beverages){
+       let receipt=q.get('pedido');
+       if(!receipt){
+         const {orders}=await api('dining/mine/');
+         receipt=orders.find(o=>o.business_id===b.id && o.pickup && o.status==='delivered')?.id;
+       }
+       if(!receipt){
+         status.textContent='Podrás dejar una reseña después de recoger tu pedido.';
+         return;
+       }
+       const path='dining/pickup/'+encodeURIComponent(receipt)+'/rating/';
+       const {rating}=await api(path);
+       const form=ratingForm(rating?.stars,async(stars,comment)=>{
+         await api(path,'POST',{stars,comment});
+         displayRatings(await read('catalog/'+encodeURIComponent(b.id)+'/'));
+       },rating?.comment);
+       form.querySelector('button').className='cta';
+       editor.replaceChildren(form);
        return;
      }
      const {bookings}=await api('bookings/?scope=client');
