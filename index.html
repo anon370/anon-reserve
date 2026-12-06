@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es">
-<head><link rel="preconnect" href="https://octopus-app-wmb69.ondigitalocean.app" crossorigin><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; script-src 'sha256-7clZZO4xQr4Fua6c9eKRcicGDSwjv31FDWYbUn2+UjI=' 'sha256-+rufvyAI22d9slgQF+60PsTLr9rkx7YgEm4QPyfjHHs=' 'sha256-gXcoRPWbIUrk8Jloj3uU55wi+/GVof0DZ5VHBa1DMYA=' 'sha256-Myn8k+w1r3E9/4qJP4prz0jF8PJIb1jKXEUcarDYLgs=' 'sha256-yGV6w93oT69cjaCbQlcVE4pZze3HA9DlJR8QsuRlID8=' 'sha256-QFY9WDjvJen23YDLPzhy03Wf6WA8f+oBABrv4x+pKD0='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' https://octopus-app-wmb69.ondigitalocean.app; connect-src 'self' https://octopus-app-wmb69.ondigitalocean.app; base-uri 'none'; form-action 'self'; object-src 'none'">
+<head><link rel="preconnect" href="https://octopus-app-wmb69.ondigitalocean.app" crossorigin><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; script-src 'sha256-pr+hlZsNYlV9srQgZVFKKHR03LnCLWJ+qoqwL+hXgDU=' 'sha256-+rufvyAI22d9slgQF+60PsTLr9rkx7YgEm4QPyfjHHs=' 'sha256-7Ra74Kp9PK0hxgV2S2WCB87GqDM54xdUjsJwN2F0RGk=' 'sha256-Myn8k+w1r3E9/4qJP4prz0jF8PJIb1jKXEUcarDYLgs=' 'sha256-yGV6w93oT69cjaCbQlcVE4pZze3HA9DlJR8QsuRlID8=' 'sha256-QFY9WDjvJen23YDLPzhy03Wf6WA8f+oBABrv4x+pKD0='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' https://octopus-app-wmb69.ondigitalocean.app; connect-src 'self' https://octopus-app-wmb69.ondigitalocean.app; base-uri 'none'; form-action 'self'; object-src 'none'">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#151515">
@@ -223,7 +223,7 @@ dialog { border-radius: 27px; }
 }
 </style>
 <script defer src="./portada-santiago.js" integrity="sha256-Myn8k+w1r3E9/4qJP4prz0jF8PJIb1jKXEUcarDYLgs="></script>
-<script defer src="./actualizar.js?v=bebidas14" data-app="reserva" integrity="sha256-7clZZO4xQr4Fua6c9eKRcicGDSwjv31FDWYbUn2+UjI="></script></head>
+<script defer src="./actualizar.js?v=ferreterias15" data-app="reserva" integrity="sha256-pr+hlZsNYlV9srQgZVFKKHR03LnCLWJ+qoqwL+hXgDU="></script></head>
 <body>
   <dialog id="bienvenida" aria-label="ANON Reserva">
     <div class="entrada" tabindex="-1" autofocus>
@@ -418,7 +418,7 @@ function textNode(tag, value, className) {
   if (className) node.className = className;
   return node;
 }
-const featuredCategories = ['bar','ropa','bebidas','salon','barberia'];
+const featuredCategories = ['bar','ropa','ferreteria','bebidas','salon','barberia'];
 function groups() {
   const map = new Map();
   for (const row of rows) {
@@ -442,7 +442,7 @@ function drawFilters() {
   el('all-categories').replaceChildren(...buttons.map(b=>new Option(b.textContent,b.dataset.key)));
   el('all-categories').value = category;
   const focused = el('categories').contains(document.activeElement) ? document.activeElement.dataset.key : null;
-  el('categories').replaceChildren(...buttons.filter(b => !b.dataset.key || b.dataset.key === "bebidas" || available.has(b.dataset.key) || category === b.dataset.key));
+  el('categories').replaceChildren(...buttons.filter(b => !b.dataset.key || ["ferreteria","bebidas"].includes(b.dataset.key) || available.has(b.dataset.key) || category === b.dataset.key));
   if (focused != null) buttons.find(b=>b.dataset.key===focused)?.focus({preventScroll:true});
   drawLocationFilters();
   syncPickers();
@@ -662,7 +662,7 @@ function drawResults() {
       copy.append(rating);
       const distance = window.businessDirections(row,Boolean(language),true);
       if (distance) copy.append(distance);
-      if (row.id) copy.append(textNode('span',categoryKey(row.category)==='bebidas'?(language?'View store →':'Ver tienda →'):(language?'View business →':'Ver negocio →'),'reserve-label'));
+      if (row.id) copy.append(textNode('span',['ferreteria','bebidas'].includes(categoryKey(row.category))?(language?'View store →':'Ver tienda →'):(language?'View business →':'Ver negocio →'),'reserve-label'));
       card.append(cover,copy);
       rail.append(card);
     }
