@@ -86,7 +86,7 @@
     } finally { checking = false; }
   }
   // Increase this number and the same-origin version.json together for each app release.
-  const installedVersion = 15;
+  const installedVersion = 16;
   let latestVersion = installedVersion, verified = false, lookup, prepared = false;
   let statusText = 'Buscando actualizaciones…';
   const profileLinks = business
@@ -114,7 +114,9 @@
     const section = document.createElement('details');
     section.dataset.versionPanel = '';
     section.className = business ? 'panel' : '';
-    section.innerHTML = '<summary style="cursor:pointer">Actualizaciones</summary><p role="status"></p><button type="button" class="btn secondary">Buscar actualizaciones</button>';
+    section.innerHTML = '<summary>Actualizaciones</summary><p role="status"></p><button type="button" class="btn secondary">Buscar actualizaciones</button>';
+    // Estilo por CSSOM: la CSP de las páginas no admite atributos style en el HTML (E9).
+    section.querySelector('summary').style.cursor = 'pointer';
     section.querySelector('button').onclick = async () => {
       if (count() && notice && !prepared) { notice.querySelector('button')?.click(); return; }
       await Promise.all([lookupVersion(), check(true)]);
