@@ -12,7 +12,9 @@ export function categoryPhoto(service = '', category = '') {
   const hint = (service + ' ' + category).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const name = categories.find(([, pattern]) => pattern.test(hint))?.[0] || 'local';
   const photo = document.createElement('img');
-  photo.src = './imagenes/' + name + '.webp';
+  // En barbería, la misma foto que muestra la ficha para ese servicio (corte, barba o cejas), en todas las pantallas.
+  const style = !service ? null : /ceja|brow/.test(hint) ? 'cejas' : /barba|beard/.test(hint) ? 'barba' : /corte|cabello|pelo|fade|haircut/.test(hint) ? 'corte' : null;
+  photo.src = './imagenes/' + (name === 'barberia' && style ? 'servicio-' + style : name) + '.webp';
   photo.alt = 'Imagen ilustrativa de la categoría';
   photo.loading = 'lazy';
   return photo;

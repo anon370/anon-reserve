@@ -162,3 +162,7 @@ body[data-view="profile"] #sesion { display: none; }
 #booking-payment .receipt-title small { display: block; color: var(--muted); margin-top: 2px; }
 #booking-payment .receipt-status { flex: 0 0 auto; font-size: .8rem; font-weight: 700; padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; }
 #booking-payment .receipt-qr { display: block; margin: 0 auto; }
+/* Selector de mes: contorno redondeado y solo al usar el teclado; al tocarlo no queda un recuadro cuadrado. */
+.month-picker { border-radius: 12px; padding: 0 10px; }
+.month-picker:focus-within { outline: none; }
+.month-picker:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }

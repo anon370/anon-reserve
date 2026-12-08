@@ -1,6 +1,6 @@
 import {configurarAvisos} from './avisos-cliente.js';
 import {bookingRatingForm} from './valoraciones.js?v=resenas-negocios';
-import {categoryPhoto, money} from './servicio-visual.js';
+import {categoryPhoto, money} from './servicio-visual.js?v=reserva20';
 import {api, el, identity, localDay, notice, options, node, listen, bookingList, loadNotices} from 'https://octopus-app-wmb69.ondigitalocean.app/api/plataforma/ui/mercado.js';
 
 const route = new URLSearchParams(location.search);
