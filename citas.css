@@ -51,7 +51,7 @@ body[data-view="access"] main { max-width: 500px; padding-top: clamp(28px, 6vh, 
 #sesion { display: flex; gap: 12px; align-items: center; justify-content: space-between; }
 #history section, #customer-profile, #receipt { background: white; border-color: var(--border); }
 #booking-section { margin: 0; padding: 0; border: 0; border-radius: 0; }
-body[data-view="booking"] main { padding-bottom: calc(98px + env(safe-area-inset-bottom)); }
+body[data-view="booking"] main { padding-bottom: calc(160px + env(safe-area-inset-bottom)); }
 .service-card, .resource-row { border: 1px solid #e2e2e2; background: #fff; border-radius: 12px; }
 .service-card { display: flex; gap: 13px; align-items: center; padding: 10px; }
 #service-photo { flex: none; width: clamp(84px, 28vw, 124px); }
@@ -151,3 +151,9 @@ body[data-view="profile"] #sesion { display: none; }
 #review-lines {padding-bottom:16px}
 #salon-review button {width:100%;min-height:44px;margin-top:6px;border-radius:8px;background:white;border:1px solid #bbb}
 #salon-review #review-submit {color:white;background:#171717;border-color:#171717}
+
+/* La casilla va junto a «Acepto las condiciones»; el margen inferior de la página deja el texto completo sobre la barra de pago. */
+#simulated-terms:not([hidden]) { display: flex; align-items: flex-start; gap: 10px; margin: 14px 0 0; line-height: 1.45; cursor: pointer; }
+#simulated-terms input { flex: 0 0 auto; width: 20px; height: 20px; min-height: 0; margin: 2px 0 0; padding: 0; accent-color: #151515; }
+/* Pago simulado: «Simular pago» es la acción principal; «Probar rechazo», secundaria y separada. */
+#booking-payment button.sec { background: #fff; color: var(--ink); border: 1px solid #151515; margin-top: 12px; }
