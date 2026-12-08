@@ -144,10 +144,16 @@ function offsetDay(s, offset) {
   date.setUTCDate(date.getUTCDate() + offset);
   return date.toISOString().slice(0, 10);
 }
-function timeLabel(start) {
-  return new Intl.DateTimeFormat('es-DO', {timeZone: business.timezone, hour: 'numeric', minute: '2-digit', hour12: true})
+function timeLabel(start, timeZone = business.timezone) {
+  return new Intl.DateTimeFormat('es-DO', {timeZone, hour: 'numeric', minute: '2-digit', hour12: true})
     .format(new Date(start)).replace(/\ba\.?\s*m\.?/i, 'a. m.').replace(/\bp\.?\s*m\.?/i, 'p. m.');
 }
+// Una sola forma de mostrar fechas: «vie, 11 dic 2026 · 7:00 a. m.».
+function dayLabel(start, timeZone = business.timezone) {
+  return new Intl.DateTimeFormat('es-DO', {timeZone, weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'})
+    .format(new Date(start)).replace(/\./g, '');
+}
+const whenLabel = (start, timeZone) => dayLabel(start, timeZone) + ' · ' + timeLabel(start, timeZone);
 function mark(group, value) {
   for (const button of group.children) button.setAttribute('aria-pressed', String(button.value === value));
 }
@@ -386,7 +392,7 @@ function salonReview(data){
   const percent=Number(data.quoted_percent||0);
   const due=Math.round(total*percent/100);
   const format=cents=>money(cents/100,business.country);
-  const date=new Intl.DateTimeFormat('es-DO',{dateStyle:'full',timeZone:business.timezone}).format(new Date(data.start));
+  const date=dayLabel(data.start);
   const end=slots.find(slot=>slot.start===data.start)?.end;
   const lines=el('review-lines');
   lines.replaceChildren(node('strong',business.name),node('p',service.name+' con '+person.name),
@@ -436,9 +442,8 @@ async function submitBooking(data){
     const awaitingPayment = Number(booking.due_cents)>0 && !booking.paid_test;
     view('receipt', awaitingPayment ? 'Paga el anticipo para reservar' : 'Cita registrada');
     notice('');
-    const date = new Intl.DateTimeFormat('es-DO', {dateStyle:'long', timeZone:business.timezone}).format(new Date(data.start));
     const status = {pending:'Pendiente de confirmación del negocio.', confirmed:'Confirmada por el negocio.', cancelled:'Cancelada.'};
-    el('receipt-detail').textContent = [serviceName, business.name, date, timeLabel(data.start), awaitingPayment ? "Pendiente de pago del anticipo." : status[booking.status]].filter(Boolean).join(' · ');
+    el('receipt-detail').textContent = [serviceName, business.name, whenLabel(data.start), awaitingPayment ? "Pendiente de pago del anticipo." : status[booking.status]].filter(Boolean).join(' · ');
     el('booking-payment').replaceChildren();
     if(awaitingPayment && business.test_checkout) {
       await showPayment(booking.id, null);
@@ -536,11 +541,21 @@ async function showReceipt(id){
   const data=await api('bookings/'+encodeURIComponent(id)+'/receipt/');
   const box=el('booking-payment');
   const format=cents=>money(cents/100,data.currency==='USD'?'US':'DO');
-  el('receipt-detail').textContent=[data.business,data.resource,new Date(data.start).toLocaleString('es',{timeZone:data.timezone})].join(' · ');
-  box.replaceChildren(node('p','Estado: '+({pending:'Pendiente',confirmed:'Confirmada',cancelled:'Cancelada',completed:'Completada',no_show:'No se presentó'}[data.status]||data.status)));
-  if(data.qr){const image=node('img');image.alt='Código QR de la reserva';image.width=168;image.src=data.qr;box.append(image);}
-  for(const i of data.items)box.append(node('p',i.qty+' × '+i.name+' · '+format(i.qty*i.unit)));
-  box.append(node('p','Pagado en prueba · '+format(data.paid)),node('p',(data.finance?'Saldo restante · ':'Pendiente en el local · ')+format(data.remaining)));
+  el('receipt-detail').replaceChildren();
+  const card=node('div');card.className='receipt-card';
+  const title=node('div');title.className='receipt-title';
+  title.append(node('strong',data.service||data.business),node('small',[data.service?data.business:'',data.resource].filter(Boolean).join(' · ')),
+    node('small',whenLabel(data.start,data.timezone)));
+  const state=node('span',{pending:'Pendiente',confirmed:'Confirmada',cancelled:'Cancelada',completed:'Completada',no_show:'No se presentó'}[data.status]||data.status);
+  state.className='receipt-status';
+  card.append(title,state);
+  box.replaceChildren(card);
+  if(data.qr){const image=node('img');image.className='receipt-qr';image.alt='Código QR de la reserva';image.width=168;image.src=data.qr;box.append(image);}
+  const breakdown=node('dl');breakdown.className='payment-breakdown';
+  const rows=data.items.map(i=>[i.qty+' × '+i.name,i.qty*i.unit]);
+  rows.push(['Pagado en prueba',data.paid],[data.finance?'Saldo restante':'Pendiente en el local',data.remaining]);
+  for(const [label,value] of rows){const line=node('div');line.append(node('dt',label),node('dd',format(value)));breakdown.append(line);}
+  box.append(breakdown);
   if (data.finance && !data.manager) {
     const invoice = await api('barber-finance/invoices/'+encodeURIComponent(data.finance.id)+'/');
     renderInvoiceActions(box,invoice,format,()=>showReceipt(id));

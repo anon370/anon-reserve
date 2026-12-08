@@ -1,4 +1,4 @@
-import {rentalSection} from './alquileres.js?v=reserva8';
+import {rentalSection} from './alquileres.js?v=reserva18';
 import {tableCart} from './mesas.js?v=reserva12';
 import {categoryPhoto, money} from "./servicio-visual.js";
 import {bookingRatingForm, ratingForm} from './valoraciones.js?v=resenas-negocios';

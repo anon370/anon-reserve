@@ -40,6 +40,10 @@ export function rentalSection({b, q, node, button, modal, img, read, money}) {
       }
     }catch(error){if(seq===sequence)status.textContent=error.status===404?'La disponibilidad en línea aún no está habilitada. Consulta las fechas con la agencia.':'No se pudo consultar la flota. Vuelve a intentar.';}
   }
+  // Hora local del formulario, mostrada igual que en las citas: «vie, 11 dic 2026 · 7:00 a. m.».
+  const when=value=>{const d=new Date(value+'Z');if(isNaN(d))return value.replace('T',' ');
+    const f=o=>new Intl.DateTimeFormat('es-DO',{timeZone:'UTC',...o}).format(d);
+    return f({weekday:'short',day:'numeric',month:'short',year:'numeric'}).replace(/\./g,'')+' · '+f({hour:'numeric',minute:'2-digit',hour12:true}).replace(/\ba\.?\s*m\.?/i,'a. m.').replace(/\bp\.?\s*m\.?/i,'p. m.');};
   function summary(car,dates,enabled){
     const quote=Object.fromEntries(['original','discount','total','advance','balance','guarantee'].map(k=>[k,car[k]]));
     const key=crypto.randomUUID(),message=node('p');
@@ -52,12 +56,12 @@ export function rentalSection({b, q, node, button, modal, img, read, money}) {
         }
         const receipt=await api('rentals/'+b.id+'/reserve/','POST',{...dates,vehicle:car.id,quote,requestId:key});
         const link=node('a','Ver mis reservas');link.href='./citas.html?vista=perfil';
-        modal('Alquiler confirmado',[node('strong',car.name),node('p',b.address),node('p','Recogida · '+dates.start.replace('T',' ')),node('p','Referencia · '+receipt.reference),link]);load();
+        modal('Alquiler confirmado',[node('strong',car.name),node('p',b.address),node('p','Recogida · '+when(dates.start)),node('p','Referencia · '+receipt.reference),link]);load();
       }catch(e){message.textContent=e.message;confirm.disabled=false;}
     },'cta');
     confirm.disabled=!enabled;
     if(!enabled)message.textContent='La reserva simulada está desactivada para esta agencia.';
-    const lines=[node('h3',car.name),node('p',dates.start.replace('T',' ')+' — '+dates.end.replace('T',' '))];
+    const lines=[node('h3',car.name),node('p',when(dates.start)+' — '+when(dates.end))];
     for(const [label,n] of [['Precio regular',car.original],['Descuento',car.discount],['Total del alquiler',car.total],['Anticipo simulado',car.advance],['Saldo al recoger',car.balance],['Garantía reembolsable',car.guarantee],['Total al recoger',car.balance+car.guarantee]])lines.push(node('p',label+' · '+cash(n)));
     modal('Resumen de alquiler',[...lines,confirm,message]);
   }
