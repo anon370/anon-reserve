@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es">
-<head><link rel="preconnect" href="https://octopus-app-wmb69.ondigitalocean.app" crossorigin><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; script-src 'sha256-TCihtp+Kb2s+CcbZX2Sup+0THdoFXAO82qRcr3jcrgs=' 'sha256-+rufvyAI22d9slgQF+60PsTLr9rkx7YgEm4QPyfjHHs=' 'sha256-7Ra74Kp9PK0hxgV2S2WCB87GqDM54xdUjsJwN2F0RGk=' 'sha256-Myn8k+w1r3E9/4qJP4prz0jF8PJIb1jKXEUcarDYLgs=' 'sha256-yGV6w93oT69cjaCbQlcVE4pZze3HA9DlJR8QsuRlID8=' 'sha256-QFY9WDjvJen23YDLPzhy03Wf6WA8f+oBABrv4x+pKD0='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' https://octopus-app-wmb69.ondigitalocean.app; connect-src 'self' https://octopus-app-wmb69.ondigitalocean.app; base-uri 'none'; form-action 'self'; object-src 'none'">
+<head><link rel="preconnect" href="https://octopus-app-wmb69.ondigitalocean.app" crossorigin><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; script-src 'sha256-wi/EjXhq+Bv0hf21oD0hP6YehHeht8JGUCLbPhadqjo=' 'sha256-+rufvyAI22d9slgQF+60PsTLr9rkx7YgEm4QPyfjHHs=' 'sha256-3R5YEw3LuO7gFhilmVUkRSao6hM62YGdQZmNmB+9OPU=' 'sha256-Myn8k+w1r3E9/4qJP4prz0jF8PJIb1jKXEUcarDYLgs=' 'sha256-yGV6w93oT69cjaCbQlcVE4pZze3HA9DlJR8QsuRlID8=' 'sha256-QFY9WDjvJen23YDLPzhy03Wf6WA8f+oBABrv4x+pKD0='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' https://octopus-app-wmb69.ondigitalocean.app; connect-src 'self' https://octopus-app-wmb69.ondigitalocean.app; base-uri 'none'; form-action 'self'; object-src 'none'">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#151515">
@@ -223,7 +223,7 @@ dialog { border-radius: 27px; }
 }
 </style>
 <script defer src="./portada-santiago.js" integrity="sha256-Myn8k+w1r3E9/4qJP4prz0jF8PJIb1jKXEUcarDYLgs="></script>
-<script defer src="./actualizar.js?v=reserva21" data-app="reserva" integrity="sha256-TCihtp+Kb2s+CcbZX2Sup+0THdoFXAO82qRcr3jcrgs="></script></head>
+<script defer src="./actualizar.js?v=reserva22" data-app="reserva" integrity="sha256-wi/EjXhq+Bv0hf21oD0hP6YehHeht8JGUCLbPhadqjo="></script></head>
 <body>
   <dialog id="bienvenida" aria-label="ANON Reserva">
     <div class="entrada" tabindex="-1" autofocus>
@@ -683,6 +683,8 @@ function drawLanguage() {
   drawResults();
 }
 let lastCatalogSuccess = -Infinity;
+// Última lista recibida por país: el servidor responde «sin cambios» si seguimos teniendo la misma versión.
+const knownCatalog = {};
 async function refresh() {
   const country = el('country').value;
   if (pending?.country === country || (state === 'ready' && performance.now() - lastCatalogSuccess < 10000)) return;
@@ -693,11 +695,16 @@ async function refresh() {
   try {
     const read=async(path,country)=>{
       const url=new URL(path,location.origin);url.searchParams.set('country',country);
+      const known=knownCatalog[country];
+      if(known)url.searchParams.set('known',known.etag);
       const res=await fetch(url,{credentials:'omit',cache:'no-store',signal:controller.signal});
       if(!res.ok)throw Error('http');
       const data=await res.json();
+      if(data.unchanged===true && known && data.etag===known.etag)return known.rows;
       if(!Array.isArray(data.businesses))throw Error('catalog');
-      return data.businesses.filter(row=>row && row.country===country && ['name','category','city','address'].every(k=>typeof row[k]==='string') && row.name.trim() && row.category.trim());
+      const list=data.businesses.filter(row=>row && row.country===country && ['name','category','city','address'].every(k=>typeof row[k]==='string') && row.name.trim() && row.category.trim());
+      if(typeof data.etag==='string')knownCatalog[country]={etag:data.etag,rows:list};
+      return list;
     };
     const countries = searchPage ? ['DO','US'] : [country];
     const next = (await Promise.all(countries.map(code => read(endpoint,code)))).flat();
