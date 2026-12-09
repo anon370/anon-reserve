@@ -1,4 +1,4 @@
-import {configurarAvisos} from './avisos-cliente.js';
+import {configurarAvisos, reanudarAvisos} from './avisos-cliente.js?v=reserva23';
 import {bookingRatingForm} from './valoraciones.js?v=resenas-negocios';
 import {categoryPhoto, money} from './servicio-visual.js?v=reserva20';
 import {api, el, identity, localDay, notice, options, node, listen, bookingList, loadNotices} from 'https://octopus-app-wmb69.ondigitalocean.app/api/plataforma/ui/mercado.js';
@@ -658,6 +658,7 @@ async function showPayment(id, sessionId) {
 
 const account = identity(async session => {
   activeCustomer = session.user?.id || session.user?.email;
+  if (activeCustomer) void reanudarAvisos(api);
   if(route.get('vista')==='pedidos'){
     view('receipt','Mis pedidos');el('receipt-detail').textContent='';
     const target=el('booking-payment'),labels={new:'Pedido recibido en el negocio',preparing:'En preparación',ready:'Listo para retirar',delivered:'Entregado'};

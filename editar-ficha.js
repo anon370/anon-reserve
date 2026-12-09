@@ -82,7 +82,7 @@ async function openEditor(session){
      row.append(action('Crear enlace de invitación', async () => {
        if (!mail.value || !mail.reportValidity()) { mail.focus(); return; }
        const invite = await api('staff/'+business+'/'+person.id+'/invite/','POST',{email:mail.value});
-       const url = new URL('https://whale-app-ebihq.ondigitalocean.app/equipo.html');
+       const url = new URL('https://business.anontechlabs.com/equipo.html');
        url.hash = new URLSearchParams(invite);
        result.replaceChildren();
        const address = field(result,'Enlace personal',url.href);
@@ -97,7 +97,7 @@ async function openEditor(session){
    }
  }
  const services=group('Mis servicios');if(!r.services.length)services.append(make('p','Añade un servicio para poder asociarle una foto.'));
- if(business){const manage=make('a','Administrar servicios en Business');manage.href='https://whale-app-ebihq.ondigitalocean.app/acceso.html';services.append(manage);}
+ if(business){const manage=make('a','Administrar servicios en Business');manage.href='https://business.anontechlabs.com/acceso.html';services.append(manage);}
  else{const inventory=await api('independents/offers/');professionalServices(services,inventory,session,fields);}
  const items={};function servicePhoto(item){const row=make('details'),legend=make('summary','Foto · '+item.name);row.dataset.photoId=item.id;row.append(legend);services.append(row);const old=s.items?.[item.id]||{};const getPhoto=uploader(row,'Foto de '+item.name,old.photo),m=business?null:field(row,'Duración en minutos (opcional)',old.minutes,'number');if(m){m.min=1;m.max=1440;}items[item.id]=()=>({photo:getPhoto(),minutes:m?.value?Number(m.value):null});}
  for(const item of r.services)servicePhoto(item);services.addEventListener('service-added',e=>servicePhoto({id:e.detail.id,name:e.detail.title}));
