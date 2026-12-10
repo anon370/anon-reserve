@@ -29,7 +29,7 @@ async function load(){
    throw Error('Este profesional ya no está publicado.');
  }
 }
-const labels={ferreteria:'Ferretería',bebidas:"Tienda de bebidas",barberia:'Barbería',salon:'Salón',mixto:'Barbería y salón',cafeteria:'Cafetería',bar_restaurante:'Bar y restaurante',bar:'Bar',restaurante:'Restaurante',negocio_movil:'Negocio móvil',rent_car:'Rent Car — Alquiler de vehículos',suplidora:'Suplidora',otro:'Negocio'};
+const labels={ferreteria:'Ferretería',bebidas:"Tienda de bebidas",barberia:'Barbería',salon:'Salón',mixto:'Barbería y salón',cafeteria:'Cafetería',bar_restaurante:'Bar y restaurante',bar:'Bar',restaurante:'Restaurante',negocio_movil:'Negocio móvil',rent_car:'Rent Car — Alquiler de vehículos',suplidora:'Suplidora',tienda:'Tienda',colmado:'Colmado',deli:'Deli',supermercado:'Supermercado',banco:'Banco',prestamista:'Prestamista',tecnologia:'Tecnología',abogacia:'Abogados',consultoria:'Consultoría',contabilidad:'Contabilidad e impuestos',floristeria:'Floristería',ropa:'Tienda de ropa y accesorios',fotografia:'Fotografía y video',eventos:'Eventos y decoración',automotriz:'Servicios automotrices',hogar:'Servicios del hogar',mascotas:'Servicios para mascotas',tintoreria:'Tintorería y planchado',zapateria:'Tienda de zapatos',joyeria:'Joyería y relojería',gomeria:'Gomería',imprenta:'Imprenta, copiado y estampados',sastreria:'Sastrería y costura',cerrajeria:'Cerrajería',car_wash:'Car wash / lavado de autos',tapiceria:'Tapicería',repuestos:'Repuestos de vehículos y motores',otro:'Negocio'};
 function barberPhoto(service,name){
  const hint=(name||'').toLowerCase();
  const style=/ceja|brow/.test(hint)?'cejas':/barba|beard/.test(hint)?'barba':/corte|cabello|pelo|fade|haircut/.test(hint)?'corte':null;

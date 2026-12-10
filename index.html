@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es">
-<head><link rel="preconnect" href="https://octopus-app-wmb69.ondigitalocean.app" crossorigin><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; script-src 'sha256-lVUe31VeadmuWrAVXe885E7p/t25MZOWIesytdIf9YA=' 'sha256-+rufvyAI22d9slgQF+60PsTLr9rkx7YgEm4QPyfjHHs=' 'sha256-3R5YEw3LuO7gFhilmVUkRSao6hM62YGdQZmNmB+9OPU=' 'sha256-Myn8k+w1r3E9/4qJP4prz0jF8PJIb1jKXEUcarDYLgs=' 'sha256-yGV6w93oT69cjaCbQlcVE4pZze3HA9DlJR8QsuRlID8=' 'sha256-QFY9WDjvJen23YDLPzhy03Wf6WA8f+oBABrv4x+pKD0='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' https://octopus-app-wmb69.ondigitalocean.app; connect-src 'self' https://octopus-app-wmb69.ondigitalocean.app; base-uri 'none'; form-action 'self'; object-src 'none'">
+<head><link rel="preconnect" href="https://octopus-app-wmb69.ondigitalocean.app" crossorigin><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; script-src 'sha256-iM9xezw6J6F3PJOhFLCqoXCCj3DF9kPb8/ELJ4F5RsU=' 'sha256-+rufvyAI22d9slgQF+60PsTLr9rkx7YgEm4QPyfjHHs=' 'sha256-OhHE2cW6cR1xS0A5hw/A/0DGdxW1dIZxMbB88jSByTY=' 'sha256-Myn8k+w1r3E9/4qJP4prz0jF8PJIb1jKXEUcarDYLgs=' 'sha256-yGV6w93oT69cjaCbQlcVE4pZze3HA9DlJR8QsuRlID8=' 'sha256-QFY9WDjvJen23YDLPzhy03Wf6WA8f+oBABrv4x+pKD0='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' https://octopus-app-wmb69.ondigitalocean.app; connect-src 'self' https://octopus-app-wmb69.ondigitalocean.app; base-uri 'none'; form-action 'self'; object-src 'none'">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#151515">
@@ -223,7 +223,7 @@ dialog { border-radius: 27px; }
 }
 </style>
 <script defer src="./portada-santiago.js" integrity="sha256-Myn8k+w1r3E9/4qJP4prz0jF8PJIb1jKXEUcarDYLgs="></script>
-<script defer src="./actualizar.js?v=reserva23" data-app="reserva" integrity="sha256-lVUe31VeadmuWrAVXe885E7p/t25MZOWIesytdIf9YA="></script></head>
+<script defer src="./actualizar.js?v=reserva24" data-app="reserva" integrity="sha256-iM9xezw6J6F3PJOhFLCqoXCCj3DF9kPb8/ELJ4F5RsU="></script></head>
 <body>
   <dialog id="bienvenida" aria-label="ANON Reserva">
     <div class="entrada" tabindex="-1" autofocus>
@@ -327,6 +327,16 @@ const businessCategories = [
   ["automotriz", "Servicios automotrices", "Automotive services", []],
   ["hogar", "Servicios del hogar", "Home services", []],
   ["mascotas", "Servicios para mascotas", "Pet services", []],
+  ["tintoreria", "Tintorerías y planchado", "Dry cleaners & ironing", ["Tintorería", "Lavandería", "Planchado", "Lavado y planchado", "Dry cleaner", "Dry cleaning", "Laundry", "Ironing"]],
+  ["zapateria", "Tiendas de zapatos", "Shoe stores", ["Zapatería", "Zapatos", "Calzado", "Venta de calzado", "Tenis", "Shoe store", "Shoes", "Footwear", "Sneakers"]],
+  ["joyeria", "Joyerías y relojerías", "Jewelry & watch stores", ["Joyería", "Joyas", "Relojería", "Relojes", "Jewelry", "Jewelry store", "Jeweler", "Watches", "Watch repair"]],
+  ["gomeria", "Gomerías", "Tire shops", ["Gomera", "Gomas", "Llantera", "Llantas", "Neumáticos", "Tire shop", "Tires"]],
+  ["imprenta", "Imprentas, copiado y estampados", "Print, copy & custom shirts", ["Imprenta", "Centro de copiado", "Copias", "Fotocopias", "Estampados", "Polochés", "Poloshirts", "Camisetas personalizadas", "Tarjetas de presentación", "Serigrafía", "Sublimación", "Print shop", "Copy center", "Business cards", "Custom shirts", "Screen printing"]],
+  ["sastreria", "Sastrerías y costura", "Tailors & alterations", ["Sastrería", "Sastre", "Costura", "Costurera", "Modista", "Arreglos de ropa", "Tailor", "Alterations", "Seamstress"]],
+  ["cerrajeria", "Cerrajerías", "Locksmiths", ["Cerrajero", "Llaves", "Copia de llaves", "Locksmith", "Keys"]],
+  ["car_wash", "Car wash y lavado de autos", "Car washes", ["Car wash", "Carwash", "Lavado de autos", "Lavadero", "Autolavado", "Detailing"]],
+  ["tapiceria", "Tapicerías", "Upholstery shops", ["Tapicería", "Tapicero", "Tapizado", "Upholstery"]],
+  ["repuestos", "Repuestos de vehículos y motores", "Auto & motorcycle parts", ["Repuestos", "Piezas", "Repuestos de motores", "Piezas de motor", "Auto parts", "Motorcycle parts", "Parts store"]],
   ['otro','Otros negocios','Other businesses',['Otro tipo de negocio','Otro negocio','Other business']]
 ];
 const translations = {
@@ -359,8 +369,11 @@ function remember(key,value) { try { localStorage.setItem(key,value); } catch {}
 const normalize = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase().replace(/\s+/g,' ');
 const aliases = new Map();
 const known = new Map();
+const searchWords = new Map();
 for (const [key,es,en,forms] of businessCategories) {
   known.set(key,[es,en]);
+  // Palabras de uso local (gomera, llantera, polochés, dry cleaner…) para encontrar el negocio al buscar.
+  searchWords.set(key,normalize([es,en,...forms].join(' ')));
   for (const form of [key,es,en,...forms]) aliases.set(normalize(form),key);
 }
 function categoryLabel(key) {
@@ -570,12 +583,11 @@ function drawResults() {
     const key = categoryKey(row.category);
     if (local && row.country !== el('country').value) continue;
     if (local && row.country === 'US' && el('us-state').value && row.catalogState !== el('us-state').value) continue;
-    const searchable = normalize([row.name,row.city,row.address,row.category,available.get(key)].join(' '));
+    const searchable = normalize([row.name,row.city,row.address,row.category,available.get(key),searchWords.get(key)||''].join(' '));
     if ((category && category !== key) || (city && cityKey(row.city) !== cityKey(city)) || !searchable.includes(query)) continue;
     if (publicRating(row) < Number(el('score').value)) continue;
-    const group = query ? 'query-results' : el('sort').value === 'distance'
-      ? (Number.isFinite(window.businessDirections.kilometers(row)) ? 'by-distance' : 'unknown-distance')
-      : key;
+    // Con la ubicación activa se mantienen las filas por categoría; dentro de cada una, el más cercano primero.
+    const group = query ? 'query-results' : key;
     if (!sets.has(group)) sets.set(group,[]);
     sets.get(group).push(row);
   }
@@ -596,7 +608,7 @@ function drawResults() {
     return;
   }
   if (['score','recommended'].includes(el('sort').value) && !rows.some(r=>r.rating_count>0)) notice.append(textNode('p',t('noPublicScores')));
-  const categoryOrder = query ? ['query-results'] : el('sort').value === 'distance' ? ['by-distance','unknown-distance'] : new Set([...featuredCategories,...businessCategories.map(c=>c[0]), ...sets.keys()]);
+  const categoryOrder = query ? ['query-results'] : new Set([...featuredCategories,...businessCategories.map(c=>c[0]), ...sets.keys()]);
   for (const key of categoryOrder) {
     const list = sets.get(key);
     if (!list) continue;
@@ -605,9 +617,7 @@ function drawResults() {
     section.className = 'category-section';
     const heading = document.createElement('div');
     heading.className = 'section-heading category-title';
-    const label = key === 'by-distance' ? (language ? 'Closest first' : 'Más cercanos primero')
-      : key === 'unknown-distance' ? (language ? 'Distance unavailable' : 'Distancia no disponible')
-      : available.get(key) || t('matches');
+    const label = available.get(key) || t('matches');
     heading.append(textNode('h3',label));
     const expanded = searchPage || expandedCategories.has(key);
     if (!searchPage && list.length > 1) {
