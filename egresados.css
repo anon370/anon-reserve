@@ -27,3 +27,18 @@
 .independent-directory [hidden]{display:none!important}
 @media(max-width:500px){.independent-directory header{padding:9px 12px}.independent-directory .links{font-size:clamp(11px,3.3vw,14px)}.independent-directory #language{width:36px;height:36px}.independent-directory .tabs{gap:12px}.independent-directory .tabs a{padding:10px 6px}.independent-directory #chips button{padding:6px 14px}.independent-directory main{padding-top:12px}}
 #filtros .picker::after{display:none}#filtros .picker-output{border:1px solid #ccc;border-radius:10px}#filtros .picker-output:after{flex-shrink:0}
+.trade-filters{margin:0 8px 10px}
+.trade-filters summary{cursor:pointer;font-weight:600;font-size:14px;padding:6px 0}
+.trades .trade-section{padding:0 0 14px;border:0;border-bottom:1px solid #ddd;border-radius:0;margin:8px 8px 18px;min-width:0}
+.trade-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.trade-title h2{font-size:20px;line-height:1.2;margin:0}
+.trade-title button{background:none;border:0;color:inherit;margin:0;padding:7px 0;font-size:14px;white-space:nowrap}
+.trade-rail{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:thin}
+.trade-rail>*{flex:0 0 min(88%,330px);min-width:0;scroll-snap-align:start;margin:0}
+.trade-rail>:only-child{flex-basis:100%}
+.trade-rail.expanded{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:start}
+.trade-rail .example{border:0;gap:10px}
+.trade-rail .example small{display:block;font-size:11px;color:#555}
+.trade-rail .example img{width:clamp(44px,15vw,68px)}
+.trade-rail .example button{padding:7px 8px}
+.trade-rail .example:not(:only-child){padding:10px;border:1px solid #ddd;border-radius:14px;flex-wrap:wrap}

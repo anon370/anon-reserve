@@ -2,8 +2,8 @@ import {ratingForm} from './valoraciones.js';
 import {api, el, identity, listen, node, notice} from 'https://octopus-app-wmb69.ondigitalocean.app/api/plataforma/ui/mercado.js';
 
 const filters = el('filtros'), form = el('solicitud'), list = el('directorio');
-list.className = 'offerlist';
-let displayedProfessionals = new Set();
+list.className = 'trades';
+
 let signedIn = false, selected, requestKey, next, generation = 0, typingTimer;
 
 
@@ -145,12 +145,14 @@ function updateExamples() {
   el('graduate-banner').hidden=!local;
   el('regular-banner').hidden=local;
   const term=normalize(f.q.value.trim());
+  const hideSamples=!local || (f.city.value && normalize(f.city.value)!=='santiago de los caballeros') ||
+    Number(f.stars.value)>0 || Boolean(f.unit.value);
   for(const row of samples) {
-    row.hidden = (f.category.value && row.dataset.trade!==f.category.value) ||
-      !normalize(row.querySelector('div').textContent+' Santiago de los Caballeros').includes(term);
+    const label=row.dataset.trade==='elec'?'Electricidad':'Plomería';
+    const content=[row.querySelector('b').textContent,row.querySelector('span').textContent,label,translate(label),'Santiago de los Caballeros'];
+    row.hidden=hideSamples || (f.category.value && row.dataset.trade!==f.category.value) ||
+      !normalize(content.join(' ')).includes(term);
   }
-  el('examples').hidden=!local || (f.city.value && !normalize(f.city.value).startsWith('santiago de los caballeros')) ||
-    Number(f.stars.value)>0 || Boolean(f.unit.value) || samples.every(row=>row.hidden);
   for(const select of filters.querySelectorAll('.picker select')) {
     select.nextElementSibling.textContent=select.name==='country' && local ? (english?'DR':'RD') : select.selectedOptions[0]?.textContent||'';
   }
@@ -165,12 +167,63 @@ for (const row of samples) row.querySelector('button').onclick=()=>{
     (english?'Leak detection in bathrooms and kitchens · RD$700 per visit':'Localización de fugas en baños y cocinas · RD$700 por visita');
   dialog.showModal();
 };
+const trades = new Map();
+function groupFor(key,label) {
+  if(trades.has(key)) return trades.get(key);
+  const section=node('section'), heading=node('div'), rail=node('div'), toggle=node('button');
+  section.className='trade-section';
+  section.dataset.trade=key;
+  heading.className='trade-title';
+  heading.append(node('h2',label),toggle);
+  rail.className='trade-rail';
+  rail.tabIndex=0;
+  rail.setAttribute('role','region');
+  rail.setAttribute('aria-label',label);
+  toggle.type='button';
+  toggle.hidden=true;
+  function expand(open) {
+    rail.classList.toggle('expanded',open);
+    toggle.textContent=open?(english?'Show less':'Ver menos'):(english?'View more ›':'Ver más ›');
+    toggle.setAttribute('aria-expanded',String(open));
+    toggle.setAttribute('aria-label',toggle.textContent+' · '+label);
+  }
+  expand(false);
+  toggle.onclick=()=>expand(!rail.classList.contains('expanded'));
+  section.append(heading,rail);
+  list.append(section);
+  const group={rail,toggle,shown:new Set()};
+  trades.set(key,group);
+  return group;
+}
+function renderTrades(result,append) {
+  if(!append) {
+    trades.clear();
+    list.replaceChildren();
+    for(const row of samples) el('examples').append(row);
+  }
+  for(const offer of result.offers) {
+    const key=offer.category;
+    const group=groupFor(key,translate(result.categories[key]||key));
+    const person=offer.professional_id||offer.id;
+    if(group.shown.has(person)) continue;
+    group.shown.add(person);
+    group.rail.insertBefore(card(offer,result.categories),group.rail.querySelector('.example'));
+  }
+  for(const row of samples) {
+    if(row.hidden) continue;
+    const key=row.dataset.trade;
+    const group=groupFor(key,translate(result.categories[key]||(key==='elec'?'Electricidad':'Plomería')));
+    group.rail.append(row);
+  }
+  for(const {rail,toggle} of trades.values()) toggle.hidden=rail.childElementCount<2;
+}
+
 async function search(append=false) {
   updateExamples();
   const current = ++generation, q = new URLSearchParams(new FormData(filters));
   if (append && next != null) q.set('offset',next);
   el('mas').hidden = true;
-  if (!append) list.replaceChildren();
+  if (!append) { for(const row of samples) el("examples").append(row); list.replaceChildren(); }
   try {
     let result = await api('independents/?'+q);
     if (current !== generation) return;
@@ -203,16 +256,12 @@ async function search(append=false) {
     }
     categoryChips(result.categories);
     updateExamples();
-    if(!append) displayedProfessionals = new Set();
-    for(const offer of result.offers){
-      const key=offer.professional_id||offer.id;
-      if(!displayedProfessionals.has(key)){list.append(card(offer,result.categories));displayedProfessionals.add(key);}
-    }
+    renderTrades(result,append);
     if (!list.children.length) list.append(node('p',Number(q.get('stars'))>0?translate('Todavía no hay servicios con esa valoración para estos filtros.'):translate('No se encontraron servicios con estos filtros.')));
     next = result.next;
     el('mas').hidden = next == null;
   } catch (error) {
-    if (generation === current) {el('mas').hidden = !append; notice(error.message);}
+    if (generation === current) {if(!append)renderTrades({offers:[],categories:{}},false);el('mas').hidden = !append; notice(error.message);}
   }
 }
 async function outbox() {
