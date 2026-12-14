@@ -121,9 +121,9 @@ function begin(offer) {
 function card(offer, categories) {
   const row = node('article'), info = node('p',translate(categories[offer.category])+' · '+offer.city);
   const description = node('p',offer.description), phone = node('a',(english?'Call ':'Llamar al ')+offer.phone);
-  const request = node('a',translate('Ver servicios'));
+  const request = node('a',english?'View profile':'Ver perfil');
   request.className='profile-link';
-  request.href='./ficha.html?'+new URLSearchParams({profesional:offer.professional_id||offer.id,servicio:offer.id});
+  request.href='./ficha.html?'+new URLSearchParams({profesional:offer.professional_id||offer.id,servicio:offer.id,country:offer.country});
   const price = offer.price === null ? translate('Precio a convenir') :
     (offer.country === 'DO' ? 'RD$' : 'US$')+new Intl.NumberFormat(english?'en-US':'es-DO').format(Number(offer.price))+' / '+translate(offer.unit);
   info.className = 'status'; description.className = 'description';
@@ -269,9 +269,9 @@ async function outbox() {
   el('enviadas').replaceChildren(...requests.map(r => {
     const row = node('article');
     row.append(node('strong',r.title),node('p',r.handled?translate('Atendida'):translate('Pendiente')));
-    if (r.can_rate) row.append(ratingForm(r.my_rating,async stars=>{
-      await api('independents/requests/'+r.id+'/rating/','POST',{stars}); await search();
-    }));
+    if (r.can_rate) row.append(ratingForm(r.my_rating,async (stars,comment)=>{
+      await api('independents/requests/'+r.id+'/rating/','POST',{stars,comment}); await search();
+    },r.my_comment));
     return row;
   }));
   if (!requests.length) el('enviadas').append(node('p',translate('Aún no has enviado solicitudes.')));

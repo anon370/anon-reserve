@@ -4,7 +4,7 @@ const form=document.querySelector('#editor'),business=new URLSearchParams(locati
 const path='storefront/settings/'+(business?encodeURIComponent(business)+'/':'');
 const make=(tag,text='')=>{const e=document.createElement(tag);e.textContent=text;return e;};
 function action(text,fn){const b=make('button',text);b.type='button';b.onclick=async()=>{b.disabled=true;try{await fn();}catch(e){notice(e.message);}finally{b.disabled=false;}};return b;}
-function field(parent,label,value='',type='text',max){const l=make('label',label),i=make('input');i.type=type;i.value=value??'';if(max)i.maxLength=max;l.append(i);parent.append(l);return i;}
+function field(parent,label,value='',type='text',max){const l=make('label',label),i=make(max>=600?'textarea':'input');if(max>=600)i.rows=4;else i.type=type;i.value=value??'';if(max)i.maxLength=max;l.append(i);parent.append(l);return i;}
 function group(title){const g=make('fieldset');g.append(make('legend',title));form.append(g);return g;}
 async function compress(file){
  if(!file.type.startsWith('image/'))throw Error('Selecciona una fotografía.');
@@ -66,7 +66,8 @@ async function openEditor(session){
  info.append(previewName);
  const portrait=uploader(info,'Foto de portada (opcional)',s.portrait);
  info.querySelector('img').className='preview-cover';
- const fields={};if(!business)for(const [key,label,max] of [['name','Nombre público',100],['title','Profesión u oficio',100],['city','Ciudad',100],['mode','Modalidad de atención',100],['address','Dirección pública o zona de cobertura',240],['phone','Teléfono público',25]])fields[key]=field(info,label,s[key]||(key==='name'?session.user.name:''),'text',max);
+ const fields={};if(!business)for(const [key,label,max] of [['name','Nombre público',100],['title','Profesión u oficio',100],['city','Ciudad',100],['mode','Modalidad de atención',100],['address','Dirección pública o zona de cobertura',240],['phone','Teléfono público',25],['whatsapp','WhatsApp público con código de país (opcional)',25],['description','Qué hago y qué incluye mi trabajo',1000],['experience','Experiencia, formación y especialidades',600]])fields[key]=field(info,label,s[key]||(key==='name'?session.user.name:''),'text',max);
+ if(fields.name)fields.name.parentElement.before(make('p','Datos visibles en tus servicios publicados. Puedes indicar solo tu sector. Deja WhatsApp vacío si no deseas recibir mensajes.'));
  if(fields.name)fields.name.addEventListener('input',()=>{previewName.textContent=fields.name.value;});
  const point=business&&r.location?.country==='DO'?pointBox(r.location):null;
  const portraits = new Map();

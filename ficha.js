@@ -25,7 +25,7 @@ async function load(){
  try{return await read('independents/'+encodeURIComponent(pro)+'/profile/');}catch(error){
    if(error.status!==404)throw error;
    let offset=0;
-   while(offset!=null){const page=await read('independents/?offset='+offset);const o=page.offers.find(x=>x.id===pro);if(o)return {id:o.id,name:o.public_name,country:o.country,city:o.city,phone:o.phone,title:page.categories[o.category],services:[o],rating_count:o.rating_count,rating_average:o.rating_average};offset=page.next;}
+   while(offset!=null){const page=await read('independents/?country='+(q.get('country')==='US'?'US':'DO')+'&offset='+offset);const o=page.offers.find(x=>x.id===pro);if(o)return {id:o.id,name:o.public_name,country:o.country,city:o.city,phone:o.phone,description:o.description,title:page.categories[o.category],services:[o],rating_count:o.rating_count,rating_average:o.rating_average};offset=page.next;}
    throw Error('Este profesional ya no está publicado.');
  }
 }
@@ -44,9 +44,55 @@ function barberPhoto(service,name){
  photo.onerror=()=>photo.replaceWith(illustration());
  return photo;
 }
+function contactPanel(b){
+ const area=node('div',null,'pro-contact');
+ const call=node('a','Llamar'),phone=(b.phone||'').replace(/[^+0-9]/g,'');
+ if(phone){call.href='tel:'+phone;area.append(call);}
+ const raw=(b.whatsapp||'').replace(/\D/g,'');
+ const number=raw.length===10?'1'+raw:raw;
+ const chat='https://wa.me/'+number+'?text='+encodeURIComponent('Hola, vi tu perfil en ANON Reserva. Me interesa '+(b.services?.[0]?.title||'tu servicio')+'.');
+ const hasChat=/^[1-9]\d{7,14}$/.test(number);
+ if(hasChat){
+   const wa=node('a','WhatsApp','wa-link');
+   wa.href=chat;wa.target='_blank';wa.rel='noopener noreferrer';
+   const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');
+   icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');
+   const path=document.createElementNS(icon.namespaceURI,'path');
+   path.setAttribute('d','M3 21l1.4-5a9.4 9.4 0 1 1 3.8 3.7L3 21z M8 7l2 3-1 1q1 3 4.5 4l1.5-1.5 2.5 1.3q.1 3-3 2.3Q7 15 6.8 9Q7 7 8 7Z');
+   icon.append(path);wa.prepend(icon);area.append(wa);
+ }
+ const send=button('Enviar foto',()=>{
+   const file=node('input');file.type='file';file.accept='image/*';file.setAttribute('aria-label','Seleccionar una foto');
+   const hint=node('p','Elige la foto y luego la aplicación y el destinatario. ANON no guarda la imagen.');
+   const status=node('p');status.setAttribute('role','status');
+   const share=button('Compartir foto',async()=>{
+     const image=file.files[0];
+     if(!image)return;
+     try{await navigator.share({files:[image]});}
+     catch(err){if(err.name!=='AbortError')status.textContent='No se pudo compartir. Adjunta la foto desde tu aplicación de mensajes.';}
+   },'cta');
+   share.disabled=true;
+   file.onchange=()=>{
+     const image=file.files[0];share.disabled=true;status.textContent='';
+     if(!image)return;
+     if(!image.type.startsWith('image/')){status.textContent='Elige una imagen.';return;}
+     if(!navigator.canShare?.({files:[image]})){status.textContent='El navegador no permite compartir esta foto. Adjúntala desde el chat.';return;}
+     share.disabled=false;
+   };
+   const lines=[node('strong',b.name+' · '+(b.whatsapp||b.phone)),hint];
+   if(navigator.share&&navigator.canShare)lines.push(file,share,status);
+   else lines.push(node('p','Abre el chat y usa el botón de adjuntar para elegir una foto.'));
+   if(hasChat){const open=node('a','Abrir WhatsApp y adjuntar allí','cta');open.href=chat;open.target='_blank';open.rel='noopener noreferrer';lines.push(open);}
+   else if(phone){const sms=node('a','Abrir Mensajes','cta');sms.href='sms:'+phone;lines.push(sms);}
+   modal('Enviar foto',lines);
+ });
+ area.append(send);
+ return area;
+}
+
 function render(b){
  const salonBooking = !pro && ['salon','mixto'].includes(b.category);
- root.classList.toggle('salon-profile', salonBooking);
+ root.classList.toggle('salon-profile', salonBooking);root.classList.toggle('pro-page',Boolean(pro));
  const people = list(b.resources);
  let professional = people[0];
  const deli = !pro && b.category === 'deli';
@@ -56,7 +102,7 @@ function render(b){
  document.body.classList.toggle('deli-store', deli);
  document.body.classList.toggle('clothing-store', clothing);
  const formatPrice = value => money(value, b.country);
- document.title=b.name+' · ANON Reserva';root.replaceChildren();if(pro)document.querySelector('#back').href='./independientes.html';
+ document.title=b.name+' · ANON Reserva';root.replaceChildren();if(pro)document.querySelector('#back').href='./independientes.html?country='+b.country;
  if(!pro && b.country==='US'){
    const back=new URLSearchParams({vista:'catalogo',country:'US'});
    if(['FL','NY'].includes(q.get('state')))back.set('state',q.get('state'));
@@ -71,7 +117,7 @@ function render(b){
  const ratingLabel = row => row.rating_count
    ? '★ '+Number(row.rating_average).toFixed(1)+' · '+row.rating_count+(row.rating_count===1?' reseña':' reseñas')
    : 'Sin reseñas todavía';
- const ratingText=node(pickupStore?'span':'p',ratingLabel(b),'rating');
+ const ratingText=pro?button(ratingLabel(b),()=>openReviews(),'pro-review'):node(pickupStore?'span':'p',ratingLabel(b),'rating');
  const region=b.country==='US' ? [b.state_code || b.listing?.state_code,b.listing?.postal].filter(Boolean).join(' ') : '';
  const fullAddress=[b.address,region].filter(Boolean).join(', ');
  if(fullAddress && (!shop || pickupStore)) desc.append(node('p',fullAddress));
@@ -88,6 +134,16 @@ function render(b){
    desc.append(ratings);
    if(b.description)desc.append(node('h2','Sobre nosotros'), node('p',b.description));
  }else if(!shop)desc.append(ratingText);
+ if(pro){
+   if(portrait)desc.prepend(portrait);
+   else desc.prepend(node('span',b.name.split(/\s+/).slice(0,2).map(x=>x[0]).join(''),'monogram'));
+   desc.append(contactPanel(b));
+   const bio=node('div',null,'pro-bio');
+   for(const [label,value] of [['Qué hago',b.description],['Experiencia',b.experience],['Atención',b.mode]]){
+     if(value)bio.append(node('h2',label),node('p',value));
+   }
+   desc.append(bio);
+ }
  title.append(desc);root.append(title);
  if(!pro && b.category==='rent_car')root.append(rentalSection({b,q,node,button,modal,img,read,money}));
  const photos=list(b.business_photos);
@@ -123,7 +179,7 @@ function render(b){
   foot.replaceChildren();foot.hidden=!selected;if(!selected)return;
   const name=selected.name||selected.title;foot.append(node('span',name+' · '+formatPrice(selected.price),'action-label'));
   const link=node('a',pro?'Solicitar servicio':'Ver horarios','cta');
-  link.href=pro?'./independientes.html?'+new URLSearchParams({solicitar:selected.id,profesional:pro}):'./citas.html?'+new URLSearchParams({negocio:b.id,servicio:selected.id,paso:'horario'});
+  link.href=pro?'./independientes.html?'+new URLSearchParams({solicitar:selected.id,profesional:pro,country:b.country}):'./citas.html?'+new URLSearchParams({negocio:b.id,servicio:selected.id,paso:'horario'});
   if(salonBooking && !professional){foot.replaceChildren(node('span','Todavía no hay profesionales disponibles.'));return;}
   if(salonBooking)link.href+='&recurso='+encodeURIComponent(professional.id);
   foot.append(link);
@@ -316,7 +372,7 @@ function render(b){
    const tab=button(label,()=>switchMode(mode==='products'));
    tab.dataset.mode=mode;tabs.append(tab);
  }
- if(!shop && b.description?.trim())tabs.append(button('Nosotros',()=>modal('Nosotros',[node('p',b.description)]),'pill'));
+ if(!pro && !shop && b.description?.trim())tabs.append(button('Nosotros',()=>modal('Nosotros',[node('p',b.description)]),'pill'));
  if(services.length || b.table_booking)addTab('Servicios','services');
  if(!pro || catalog.length)addTab(shop?'Tienda':'Productos','products');
  if(b.table_booking){
@@ -573,6 +629,11 @@ function render(b){
      editor.append(button('Escribir una reseña',()=>editReview(editor),'cta'));
      content.push(editor);
      if(edit)editReview(editor);
+   }
+   if(pro){
+     const link=node('a','Valorar desde Mis solicitudes','cta');
+     link.href='./independientes.html?vista=solicitudes&country='+b.country;
+     content.push(node('p','Puedes valorar una solicitud cuando figure como atendida.'),link);
    }
    modal('Reseñas',[...content,feedback]);
  }

@@ -210,3 +210,16 @@ footer .product-order{width:100%}
 .rental-section article{padding:.8rem 0;border-top:1px solid #ddd}.rental-section article img{width:100%;max-height:220px;object-fit:cover;border-radius:12px}
 /* Pestañas que abren una ventana («Reseñas», «Información», «Nosotros»): mismo aspecto que las demás pestañas. */
 .store-tabs .pill{border-radius:0;font-weight:inherit}
+.pro-page .identity.store-identity{display:block;text-align:center;padding:16px 0;overflow-wrap:anywhere}
+.pro-page .identity.store-identity img.store-cover,.pro-page .monogram{width:96px;height:96px;aspect-ratio:1;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:#181818;color:white;font-size:30px;margin:0 auto 12px}
+.pro-page .identity.store-identity h1{font-size:28px;margin:0 0 4px}
+.pro-page .identity.store-identity p{margin:5px 0;line-height:1.45}
+.pro-contact{display:flex;gap:7px;flex-wrap:wrap;margin:16px 0}
+.pro-contact a,.pro-contact button{flex:auto;display:flex;gap:5px;justify-content:center;align-items:center;background:white;color:#111;border:1px solid #ccc;border-radius:14px;padding:12px 8px;font-size:14px;text-decoration:none;font-weight:650}
+.pro-contact .wa-link{background:#171717;color:white;border-color:#171717}
+.wa-link svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.6;fill:none;stroke-linejoin:round}
+.pro-bio{text-align:left;border-top:1px solid #ddd}
+.pro-page .pro-bio h2{font-size:17px;margin:14px 0 3px}
+.pro-page .pro-bio p{white-space:pre-line;font-size:15px}
+#detail-body input[type=file]{max-width:100%}
+.pro-page button.pro-review{background:transparent;color:inherit;text-decoration:underline;border:0;font-size:14px;padding:5px 10px}
