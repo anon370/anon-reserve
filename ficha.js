@@ -1,5 +1,5 @@
 import {rentalSection} from './alquileres.js?v=reserva18';
-import {tableCart} from './mesas.js?v=reserva12';
+import {tableCart} from './mesas.js?v=reserva25';
 import {categoryPhoto, money} from "./servicio-visual.js?v=reserva20";
 import {bookingRatingForm, ratingForm} from './valoraciones.js?v=resenas-negocios';
 const base='https://octopus-app-wmb69.ondigitalocean.app/api/plataforma/';

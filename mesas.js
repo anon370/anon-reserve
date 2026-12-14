@@ -21,10 +21,13 @@ export function tableCart({business:b, panel, foot, basket, saveBasket, read, mo
   function sums(){
     const base=Math.round(Number(pick?.price||0)*100);
     const percent=b.deposit_percent||0;
-    const deposit=Math.floor((base*percent+50)/100);
+    const minimum=Math.floor((base*percent+50)/100);
+    const choices=b.allow_full_payment && b.test_checkout && minimum>0 && minimum<base;
+    const full=Boolean(choices && saved.full && saved.group===pick.id);
+    const deposit=full?base:minimum;
     const products=[...basket].reduce((sum,[item,qty])=>sum+Math.round(Number(item.price)*100)*qty,0);
     const priced=[...basket.keys()].every(hasPrice);
-    return {priced,base,percent,deposit,products,due:deposit+products};
+    return {minimum,choices,full,priced,base,percent,deposit,products,due:deposit+products};
   }
   function updateFooter(){
     if(!display)return;
@@ -44,7 +47,7 @@ export function tableCart({business:b, panel, foot, basket, saveBasket, read, mo
     const available=Object.values(slot.free).some(Boolean);
     status.textContent=available?'Duración de mesa: '+data.duration+' min':'Ninguna mesa disponible para este horario.';
     for(const group of data.groups){
-      const free=slot.free[group.id],tile=button('',()=>{saved.group=group.id;draw();},'service-row');
+      const free=slot.free[group.id],tile=button('',()=>{if(saved.group!==group.id)saved.full=false;saved.group=group.id;draw();},'service-row');
       tile.setAttribute('aria-pressed',String(group.id===pick?.id));tile.disabled=!free;
       const body=node('span',null,'service-copy');
       body.append(node('strong',group.name),node('small',free?free+' disponible'+(free===1?'':'s'):'Mesa no disponible'));
@@ -68,9 +71,22 @@ export function tableCart({business:b, panel, foot, basket, saveBasket, read, mo
   }
   function checkout(){
     if(!pick){chooseTables();return;}
-    const {base,percent,deposit,due,priced}=sums();
+    const {base,percent,deposit,due,priced,minimum,choices,full}=sums();
     const lines=[node('strong',pick.name),node('p',day.value+' · '+stamp.format(new Date(time.value))),
-      node('p','Precio de mesa · '+format(base)),node('p','Anticipo '+percent+' % · '+format(deposit))];
+      node('p','Precio de mesa · '+format(base))];
+    if(choices){
+      lines.push(node('strong','¿Cómo quieres pagar la mesa?'));
+      for(const [complete,label] of [[false,'Anticipo del '+percent+' % · '+format(minimum)],[true,'Pago completo · '+format(base)]]){
+        const row=node('label'),radio=node('input');
+        radio.type='radio';radio.name='table-payment';radio.checked=full===complete;
+        radio.onchange=()=>{
+          if(busy){radio.checked=false;return;}
+          saved.full=complete;remember();updateFooter();checkout();
+        };
+        row.append(radio,document.createTextNode(' '+label));
+        const option=node('article');option.append(row);lines.push(option);
+      }
+    }else lines.push(node('p','Anticipo '+percent+' % · '+format(deposit)));
     lines.push(button('Cambiar mesa',()=>{document.querySelector('#details').close();chooseTables();},'pill'));
     if(b.simulated_catalog_payments && basket.size && [...basket.keys()].every(i=>i.simulation_key)){
       lines.push(button('Comprar solo los productos',()=>{
@@ -87,9 +103,11 @@ export function tableCart({business:b, panel, foot, basket, saveBasket, read, mo
     }
     lines.push(node('strong',priced?'Pagas ahora · '+format(due):'Total por confirmar'),node('p','Pendiente de la mesa · '+format(base-deposit)));
     const message=node('p');message.setAttribute('role','status');
-    const confirm=button(due?'Continuar a Stripe de prueba':'Reservar mesa',async()=>{
+    const confirm=button(due?(choices?'Continuar al pago simulado':'Continuar a Stripe de prueba'):'Reservar mesa',async()=>{
       if(busy)return;
       busy=true;confirm.disabled=true;
+      const controls=document.querySelectorAll('#detail-body input[name="table-payment"],#detail-body button:not(:disabled)');
+      controls.forEach(control=>control.disabled=true);
       let reservationId;
       try{
         const {api}=await import('https://octopus-app-wmb69.ondigitalocean.app/api/plataforma/ui/mercado.js');
@@ -98,11 +116,15 @@ export function tableCart({business:b, panel, foot, basket, saveBasket, read, mo
           location.assign('./citas.html?'+new URLSearchParams({paso:'mesa',negocio:b.id}));return;
         }
         const body={group:pick.id,start:time.value,items,quoted:due,price:base,percent};
+        if(full)body.payment_choice="full";
         const fingerprint=JSON.stringify(body);
         if(saved.signature!==fingerprint){saved.signature=fingerprint;saved.attempt=crypto.randomUUID();remember();}
         const booking=await api('catalog/'+b.id+'/table-bookings/','POST',{...body,request_id:saved.attempt});
         reservationId=booking.id;
         if(booking.status==='cancelled'){saved.signature='';remember();throw Object.assign(Error('Esta reserva ha caducado. Elige la mesa de nuevo.'),{status:409});}
+        if(due && choices){
+          location.assign('./citas.html?pago='+encodeURIComponent(booking.id));return;
+        }
         if(due){
           const result=await api('bookings/'+booking.id+'/test-checkout/','POST',{});
           if(result.url){location.assign(result.url);return;}
@@ -120,7 +142,7 @@ export function tableCart({business:b, panel, foot, basket, saveBasket, read, mo
           confirm.hidden=true;
         }
       }
-      finally{busy=false;confirm.disabled=false;}
+      finally{controls.forEach(control=>control.disabled=false);busy=false;confirm.disabled=false;}
     },'cta');
     if(due && !b.test_checkout){confirm.disabled=true;message.textContent='El pago en línea todavía no está disponible en este negocio.';}
     if(!priced){confirm.disabled=true;message.textContent='Quita los productos con precio por consultar para continuar.';}

@@ -212,6 +212,38 @@ function updatePaymentAvailability() {
 
 function getService() { return business?.services.find(s => s.id === el('servicio').value); }
 
+function payingFull() {
+  return !el('payment-choice').hidden && el('choose-full').checked;
+}
+
+function paymentSummary() {
+  const service = getService();
+  const total = Math.round(Number(service?.price || 0)*100);
+  const percent = Number(business.deposit_percent ?? 100);
+  const deposit = Math.floor((total*percent+50)/100);
+  const format = cents => money(cents/100, business.country);
+  const choices = business.allow_full_payment && business.test_checkout && deposit > 0 && deposit < total;
+  el('payment-choice').hidden = !choices;
+  if (!choices) el('choose-deposit').checked = true;
+  el('payment-terms').textContent = payingFull()
+    ? 'Si falto, el importe completo queda registrado como pagado en la simulación. No hay cargos reales.'
+    : 'Si falto a la cita, el beneficiario conserva el anticipo simulado y queda sin cobrar el resto.';
+  if (!choices) return;
+  el('deposit-label').textContent = 'Anticipo del '+percent+' %';
+  el('deposit-now').textContent = format(deposit);
+  el('deposit-balance').textContent = 'En el local · '+format(total-deposit);
+  el('full-now').textContent = format(total);
+  el('full-balance').textContent = 'En el local · '+format(0);
+  const due = payingFull() ? total : deposit;
+  el('total').replaceChildren(node('span','Total '+format(total)), node('small','Saldo '+format(total-due)));
+  el('confirmar').textContent = isSalon() ? 'Continuar' : 'Pagar '+format(due)+' (prueba)';
+}
+
+el('payment-choice').onchange = () => {
+  el('accept-simulated-terms').checked = false;
+  paymentSummary();
+};
+
 function fillCard() {
   const service = getService();
   el('service-photo').replaceChildren();
@@ -220,7 +252,7 @@ function fillCard() {
   el('total').textContent = '';
   el('atras').href = businessURL();
   el('confirmar').textContent='Reservar cita';
-  if (!service) return;
+  if (!service) { paymentSummary(); return; }
   const fallback = categoryPhoto(service.name, service.category || business.category);
   const src = service.photo;
   if (typeof src === 'string' && /^(https:\/\/|data:image\/jpeg;base64,)/i.test(src)) {
@@ -248,6 +280,7 @@ function fillCard() {
     if(person)el('local').textContent=service.name+' con '+person.name;
   }
   el('service-terms').textContent = [price, service.minutes && service.minutes + ' min'].filter(Boolean).join(' · ');
+  paymentSummary();
 }
 
 async function loadSlots() {
@@ -309,7 +342,11 @@ el('horarios').onclick = event => {
   mark(el('horarios'), chosenStart);
 };
 el('recurso').onchange = loadSlots;
-el('servicio').onchange = () => { fillCard(); loadSlots(); };
+el('servicio').onchange = () => {
+  el('choose-deposit').checked = true;
+  el('accept-simulated-terms').checked = false;
+  fillCard(); loadSlots();
+};
 
 function showBarbers(resources, barberia) {
   const select = el('recurso');
@@ -389,7 +426,7 @@ function salonReview(data){
   const service=getService();
   const person=business.resources.find(row=>row.id===data.resource_id);
   const total=Math.round(Number(service.price)*100);
-  const percent=Number(data.quoted_percent||0);
+  const percent=data.payment_choice === 'full' ? 100 : Number(data.quoted_percent||0);
   const due=Math.round(total*percent/100);
   const format=cents=>money(cents/100,business.country);
   const date=dayLabel(data.start);
@@ -397,7 +434,7 @@ function salonReview(data){
   const lines=el('review-lines');
   lines.replaceChildren(node('strong',business.name),node('p',service.name+' con '+person.name),
     node('p',date),node('p',timeLabel(data.start)+(end?' – '+timeLabel(end):'')),
-    node('p','Total del servicio · '+format(total)),node('p','Anticipo ('+percent+' %) · '+format(due)),
+    node('p','Total del servicio · '+format(total)),node('p',(percent===100?'Pago completo':'Anticipo ('+percent+' %)')+' · '+format(due)),
     node('strong','Saldo en el salón · '+format(total-due)));
   const cover=business.profile_photo||business.business_photos?.[0]?.src;
   if(cover){const image=node('img');image.alt='';image.src=cover;lines.prepend(image);}
@@ -415,6 +452,7 @@ el('reservar').addEventListener('submit', async event => {
   if ((business.deposit_percent || (business.deposit_percent==null && business.test_checkout && business.id===pilotBusiness)) && Number(getService().price)>0) {
     data.quoted_percent=business.deposit_percent ?? 100;
     data.quoted_price=String(getService().price);
+    if (payingFull()) data.payment_choice='full';
   }
   if (business.barber_finance) {
     if (!el('accept-simulated-terms').checked) {notice('Acepta las condiciones de la reserva simulada.');return;}
@@ -438,12 +476,15 @@ async function submitBooking(data){
   notice('Registrando tu cita…');
   try {
     const booking = await api('bookings/', 'POST', {...data, request_id: retry.id});
+    if (data.payment_choice==='full' && Number(booking.due_cents)!==Math.round(Number(data.quoted_price)*100)) {
+      throw Error('El importe no coincide con el pago completo. Revisa la cita en Mis reservas antes de pagar.');
+    }
     retry = null;
     const awaitingPayment = Number(booking.due_cents)>0 && !booking.paid_test;
-    view('receipt', awaitingPayment ? 'Paga el anticipo para reservar' : 'Cita registrada');
+    view('receipt', awaitingPayment ? 'Completa el pago para reservar' : 'Cita registrada');
     notice('');
     const status = {pending:'Pendiente de confirmación del negocio.', confirmed:'Confirmada por el negocio.', cancelled:'Cancelada.'};
-    el('receipt-detail').textContent = [serviceName, business.name, whenLabel(data.start), awaitingPayment ? "Pendiente de pago del anticipo." : status[booking.status]].filter(Boolean).join(' · ');
+    el('receipt-detail').textContent = [serviceName, business.name, whenLabel(data.start), awaitingPayment ? "Pendiente de pago." : status[booking.status]].filter(Boolean).join(' · ');
     el('booking-payment').replaceChildren();
     if(awaitingPayment && business.test_checkout) {
       await showPayment(booking.id, null);
@@ -605,7 +646,7 @@ async function showPayment(id, sessionId) {
       name.append(node('strong', summary.service), node('small', summary.minutes + ' min'));
       card.append(photo, name, node('strong', format(summary.price)));
       const breakdown = node('dl'); breakdown.className = 'payment-breakdown';
-      const rows = [['Precio del servicio', summary.price], ['Anticipo · ' + summary.percent + ' %', quote.cents],
+      const rows = [['Precio del servicio', summary.price], [summary.percent===100 ? 'Pago completo' : 'Anticipo · ' + summary.percent + ' %', quote.cents],
         [summary.category === 'barberia' ? 'Pendiente en la barbería' : 'Pendiente en el negocio', summary.price - quote.cents]];
       for (const [label, value] of rows) {
         const line = node('div'); line.append(node('dt', label), node('dd', format(value))); breakdown.append(line);

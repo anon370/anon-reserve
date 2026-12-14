@@ -9,8 +9,8 @@
   <title>Mi cuenta · ANON Reserva</title>
   <link rel="stylesheet" crossorigin="anonymous" href="https://octopus-app-wmb69.ondigitalocean.app/api/plataforma/ui/mercado.css">
   <link rel="stylesheet" href="./reserva.css?v=reserva19">
-  <link rel="stylesheet" href="./citas.css?v=reserva20">
-<link rel="manifest" href="./reserva.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=a2"><script defer src="./actualizar.js?v=reserva24" data-app="reserva" integrity="sha256-iM9xezw6J6F3PJOhFLCqoXCCj3DF9kPb8/ELJ4F5RsU="></script></head>
+  <link rel="stylesheet" href="./citas.css?v=reserva25">
+<link rel="manifest" href="./reserva.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=a2"><script defer src="./actualizar.js?v=reserva25" data-app="reserva" integrity="sha256-eWJXV1GLrY8/OkmuYxynIktw7d1QXQSdcIPbNbX36Ws="></script></head>
 <body data-view="loading">
   <header class="booking-header">
     <div class="topbar">
@@ -53,7 +53,16 @@
           <div id="horarios" role="group" aria-labelledby="hours-title"></div>
           <button id="mas-horas" class="text-button" type="button" aria-expanded="false" aria-controls="horarios" hidden>Ver más horarios</button>
           <p id="slot-status" role="status"></p><p id="zona"></p><p id="payment-availability" role="status" hidden></p>
-          <label id="simulated-terms" hidden><input id="accept-simulated-terms" type="checkbox"> Acepto las condiciones de esta reserva de prueba. Si falto a la cita, el beneficiario conserva el anticipo simulado y queda sin cobrar el resto.</label>
+          <fieldset id="payment-choice" hidden>
+            <legend>¿Cuánto quieres pagar ahora?</legend>
+            <label><input type="radio" name="payment-choice" value="deposit" id="choose-deposit" checked>
+              <span><strong id="deposit-label">Anticipo</strong><small id="deposit-balance"></small></span><b id="deposit-now"></b>
+            </label>
+            <label><input type="radio" name="payment-choice" value="full" id="choose-full">
+              <span><strong>Pago completo</strong><small id="full-balance"></small></span><b id="full-now"></b>
+            </label>
+          </fieldset>
+          <label id="simulated-terms" hidden><input id="accept-simulated-terms" type="checkbox"><span>Acepto las condiciones de esta reserva de prueba. <span id="payment-terms"></span></span></label>
           <div class="booking-foot"><div><strong id="total"></strong><button id="confirmar" type="submit" disabled>Confirmar cita</button></div></div>
         </form>
       </section>
@@ -74,7 +83,7 @@
       </div>
     </div>
   </main>
-  <script type="module" src="./citas.js?v=reserva23" integrity="sha256-HijQS6wHeS5Mc++KgFX29AdQqRabDqR5ul30GfbJkRg="></script>
+  <script type="module" src="./citas.js?v=reserva25" integrity="sha256-Q6bOlGVPsoOBs5Hoc0NPBSbkhOkjZeSS+KVCqrauQz0="></script>
 </body>
 </html>
 
