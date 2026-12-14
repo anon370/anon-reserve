@@ -89,7 +89,7 @@ applyLanguage();
 showSection();
 
 function categoryChips(categories) {
-  const choices = [['','Todas'], ...Object.entries(categories)];
+  const choices = [['','Todas'], ...Object.entries(categories).sort(([a],[b])=>Number(b==='elec')-Number(a==='elec'))];
   const rail = el('chips');
   if (!rail.children.length) {
     for (const [value, label] of choices) {
@@ -138,7 +138,35 @@ function card(offer, categories) {
   return row;
 }
 
+const samples = [...document.querySelectorAll('#examples .example')];
+const normalize = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function updateExamples() {
+  const f=filters.elements, local=f.country.value==='DO';
+  el('graduate-banner').hidden=!local;
+  el('regular-banner').hidden=local;
+  const term=normalize(f.q.value.trim());
+  for(const row of samples) {
+    row.hidden = (f.category.value && row.dataset.trade!==f.category.value) ||
+      !normalize(row.querySelector('div').textContent+' Santiago de los Caballeros').includes(term);
+  }
+  el('examples').hidden=!local || (f.city.value && !normalize(f.city.value).startsWith('santiago de los caballeros')) ||
+    Number(f.stars.value)>0 || Boolean(f.unit.value) || samples.every(row=>row.hidden);
+  for(const select of filters.querySelectorAll('.picker select')) {
+    select.nextElementSibling.textContent=select.name==='country' && local ? (english?'DR':'RD') : select.selectedOptions[0]?.textContent||'';
+  }
+}
+for (const row of samples) row.querySelector('button').onclick=()=>{
+  const dialog=el('sample'), electric=row.dataset.trade==='elec';
+  dialog.querySelector('img').src=row.querySelector('img').src;
+  el('sample-name').textContent=row.querySelector('b').textContent;
+  el('sample-trade').textContent=row.querySelector('span').textContent;
+  el('sample-description').textContent=electric ?
+    (english?'Outlet and lighting inspection · RD$800 per visit':'Revisión de tomacorrientes y luminarias · RD$800 por visita') :
+    (english?'Leak detection in bathrooms and kitchens · RD$700 per visit':'Localización de fugas en baños y cocinas · RD$700 por visita');
+  dialog.showModal();
+};
 async function search(append=false) {
+  updateExamples();
   const current = ++generation, q = new URLSearchParams(new FormData(filters));
   if (append && next != null) q.set('offset',next);
   el('mas').hidden = true;
@@ -174,6 +202,7 @@ async function search(append=false) {
       filters.elements.category.value = q.get('category') || '';
     }
     categoryChips(result.categories);
+    updateExamples();
     if(!append) displayedProfessionals = new Set();
     for(const offer of result.offers){
       const key=offer.professional_id||offer.id;
@@ -209,6 +238,7 @@ el('todas').onclick = () => {
 let choseCountry = false;
 const requestedCountry = new URLSearchParams(location.search).get('country');
 if (['US','DO'].includes(requestedCountry)) filters.elements.country.value=requestedCountry;
+updateExamples();
 filters.elements.country.onchange = () => {choseCountry=true;filters.elements.city.value = ''; search();};
 for (const field of ['city','category','sort','stars','unit'])
   filters.elements[field].onchange = () => search();
