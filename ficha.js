@@ -14,7 +14,23 @@ async function read(path){const r=await fetch(base+path,{credentials:'omit',cach
 function modal(title,content){document.querySelector('#dialog-title').textContent=title;document.querySelector('#detail-body').replaceChildren(...content);if(!document.querySelector('#details').open)document.querySelector('#details').showModal();}
 document.querySelector('#dismiss').onclick=()=>document.querySelector('#details').close();
 function itemList(rows,country){const format=country==='US'?value=>'US$'+Number(value).toLocaleString('es-US',{maximumFractionDigits:2}):money;return rows.map(row=>{const a=node('article');a.append(node('strong',row.name||row.title));for(const t of [row.price!=null?format(row.price):'',row.description,row.validity,row.end?'Hasta '+row.end:'',row.uses?row.uses+' visitas':'',...(row.services||[]),...(row.extras||[]),(row.original??row.regular)!=null?'Valor regular '+format(row.original??row.regular):'',row.discount!=null?'Ahorras '+format(row.discount):row.original!=null?'Ahorras '+format(Math.max(0,row.original-row.price)):''])if(t)a.append(node('p',t));return a;});}
+function exampleProfile(electric){
+ const services=electric ? [
+   ['Revisión eléctrica',800,'Revisión de tomacorrientes y luminarias.'],
+   ['Instalación de lámparas',1200,'Montaje y prueba de iluminación.']
+ ] : [
+   ['Detección de fugas',700,'Localización de fugas en baños y cocinas.'],
+   ['Instalación de grifo',1200,'Instalación y prueba del grifo.']
+ ];
+ return {demo:true, country:'DO',city:'Santiago',name:electric?'Laura Pérez':'Carlos Díaz',
+   title:electric?'Electricidad residencial':'Plomería',experience:electric?'6 años':'8 años',
+   description:electric?'Instalo y reviso la iluminación de tu hogar.':'Reparo fugas e instalo grifos a domicilio.',
+   phone:electric?'809-555-0104':'809-555-0112',rating_count:2,rating_average:4.5,
+   review_comments:[{stars:5,comment:'Llegó a tiempo y explicó el trabajo.'},{stars:4,comment:'Buen servicio.'}],
+   services:services.map(([title,price,description],i)=>({title,price,description,id:String(i),category:electric?'elec':'plom',unit:i?'servicio':'visita'}))};
+}
 async function load(){
+ if(pro==='ejemplo-laura'||pro==='ejemplo-carlos')return exampleProfile(pro==='ejemplo-laura');
  if(!id)throw Error('Elige una ficha desde el directorio.');
  if(!pro){
    const b=await read('catalog/'+encodeURIComponent(id)+'/');
@@ -44,22 +60,66 @@ function barberPhoto(service,name){
  photo.onerror=()=>photo.replaceWith(illustration());
  return photo;
 }
-function contactPanel(b){
+function symbol(kind){
+ const paths={
+  heart:'M12 21 3 12C-3 5 6-2 12 5 18-2 27 5 21 12Z',
+  share:'M12 15V2m-5 5 5-5 5 5M6 10H3v12h18V10h-3',
+  phone:'M6 2 2 5c0 8 9 17 17 17l3-4-5-4-3 2a14 14 0 0 1-6-6l2-3Z',
+  pin:'M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13ZM15 9a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z'
+ };
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ const path=document.createElementNS(svg.namespaceURI,'path');
+ svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+ path.setAttribute('d',paths[kind]);svg.append(path);svg.classList.add('profile-symbol');return svg;
+}
+function profileHeader(b,send){
+ const bar=document.querySelector('.mast');
+ bar.classList.add('professional-header');
+ const brand=bar.querySelector('.brand');
+ brand.querySelector('small').textContent='Reserva';
+ const key='anon-reserva:favorito:'+pro;
+ const save=button('',()=>{
+   try{
+     const active=localStorage.getItem(key)!=='1';
+     if(active)localStorage.setItem(key,'1');else localStorage.removeItem(key);
+     save.setAttribute('aria-pressed',String(active));
+   }catch{modal('Favoritos',[node('p','No se pudo guardar en este dispositivo.')]);}
+ });
+ save.append(symbol('heart'));save.setAttribute('aria-label','Favorito en este dispositivo');
+ try{save.setAttribute('aria-pressed',String(localStorage.getItem(key)==='1'));}catch{save.disabled=true;}
+ const share=button('',()=>{
+   const url=new URL('./ficha.html',location.href);
+   url.search=new URLSearchParams({profesional:pro,country:b.country});
+   const link=button('Compartir perfil',async()=>{
+     if(navigator.share){
+       try{await navigator.share({title:b.name,url:url.href});return;}
+       catch(e){if(e.name==='AbortError')return;}
+     }
+     try{await navigator.clipboard.writeText(url.href);link.textContent='Enlace copiado';}
+     catch{modal('Enlace al perfil',[node('p',url.href,'profile-url')]);}
+   },'cta');
+   modal('Compartir',send?[link,send]:[link]);
+ });
+ share.append(symbol('share'));share.setAttribute('aria-label','Compartir');
+ bar.append(save,share);
+}
+function contactPanel(b,currentService){
+
  const area=node('div',null,'pro-contact');
  const call=node('a','Llamar'),phone=(b.phone||'').replace(/[^+0-9]/g,'');
- if(phone){call.href='tel:'+phone;area.append(call);}
+ if(phone&&!b.demo){call.prepend(symbol('phone'));call.href='tel:'+phone;area.append(call);}
  const raw=(b.whatsapp||'').replace(/\D/g,'');
  const number=raw.length===10?'1'+raw:raw;
- const chat='https://wa.me/'+number+'?text='+encodeURIComponent('Hola, vi tu perfil en ANON Reserva. Me interesa '+(b.services?.[0]?.title||'tu servicio')+'.');
+ const chat=()=>'https://wa.me/'+number+'?text='+encodeURIComponent('Hola, vi tu perfil en ANON Reserva. Me interesa '+(currentService()?.title||'tu servicio')+'.');
  const hasChat=/^[1-9]\d{7,14}$/.test(number);
  if(hasChat){
    const wa=node('a','WhatsApp','wa-link');
-   wa.href=chat;wa.target='_blank';wa.rel='noopener noreferrer';
+   wa.href=chat();area.addEventListener('servicechange',()=>{wa.href=chat();});wa.target='_blank';wa.rel='noopener noreferrer';
    const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');
    icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');
    const path=document.createElementNS(icon.namespaceURI,'path');
    path.setAttribute('d','M3 21l1.4-5a9.4 9.4 0 1 1 3.8 3.7L3 21z M8 7l2 3-1 1q1 3 4.5 4l1.5-1.5 2.5 1.3q.1 3-3 2.3Q7 15 6.8 9Q7 7 8 7Z');
-   icon.append(path);wa.prepend(icon);area.append(wa);
+   icon.append(path);wa.prepend(icon);area.prepend(wa);
  }
  const send=button('Enviar foto',()=>{
    const file=node('input');file.type='file';file.accept='image/*';file.setAttribute('aria-label','Seleccionar una foto');
@@ -82,11 +142,17 @@ function contactPanel(b){
    const lines=[node('strong',b.name+' · '+(b.whatsapp||b.phone)),hint];
    if(navigator.share&&navigator.canShare)lines.push(file,share,status);
    else lines.push(node('p','Abre el chat y usa el botón de adjuntar para elegir una foto.'));
-   if(hasChat){const open=node('a','Abrir WhatsApp y adjuntar allí','cta');open.href=chat;open.target='_blank';open.rel='noopener noreferrer';lines.push(open);}
+   if(hasChat){const open=node('a','Abrir WhatsApp y adjuntar allí','cta');open.href=chat();open.target='_blank';open.rel='noopener noreferrer';lines.push(open);}
    else if(phone){const sms=node('a','Abrir Mensajes','cta');sms.href='sms:'+phone;lines.push(sms);}
    modal('Enviar foto',lines);
  });
- area.append(send);
+ if(b.demo){
+   for(const label of ['WhatsApp','Llamar']){
+     const preview=button(label,()=>{},label==='WhatsApp'?'wa-link':'');
+     preview.disabled=true;area.append(preview);
+   }
+ }
+ profileHeader(b,!b.demo&&(hasChat||phone)?send:null);
  return area;
 }
 
@@ -111,21 +177,43 @@ function render(b){
  }
  const offers=list(pro?b.offers:b.listing?.offers),plans=list(pro?b.plans:b.listing?.plans);
  const drinks=list(b.listing?.drinks),products=list(b.products),services=list(b.services);
+ let selected=services.find(s=>s.id===q.get('servicio'))||services[0];
  const phone=pro?b.phone:b.listing?.phone;
- const title=node('div',null,'identity'),desc=node('div');const portrait=img(b.profile_photo||b.photo);if(portrait){portrait.className='store-cover';}title.classList.add('store-identity');
- if(clothing && portrait)desc.append(portrait);desc.append(node('h1',b.name));if(!clothing && portrait)desc.append(portrait);desc.append(node('p',[pro?(b.title||'Profesional independiente'):(clothing?'Tienda de ropa':deli?'Deli Market':labels[b.category]||b.category),b.city].filter(Boolean).join(' · ')));
+ const title=node('div',null,'identity'),desc=node('div');const portrait=b.demo?node('img'):img(b.profile_photo||b.photo);
+ if(b.demo){portrait.src=pro==='ejemplo-laura'?'./egresados-laura.jpg':'./egresados-carlos.jpg';portrait.alt='';}
+ if(portrait){portrait.className='store-cover';}title.classList.add('store-identity');
+ if(clothing && portrait)desc.append(portrait);desc.append(node('h1',b.name));if(!clothing && portrait)desc.append(portrait);const compactExperience=pro && b.experience?.length<=42 && b.experience;
+ if(pro){
+   const detail=/^\d+ (años?|meses?)$/i.test(compactExperience)?compactExperience+' de experiencia':compactExperience;
+   desc.append(node('p',[b.title||'Profesional independiente',detail].filter(Boolean).join(' · '),'profession'));
+ }else desc.append(node('p',[clothing?'Tienda de ropa':deli?'Deli Market':labels[b.category]||b.category,b.city].filter(Boolean).join(' · ')));
  const ratingLabel = row => row.rating_count
    ? '★ '+Number(row.rating_average).toFixed(1)+' · '+row.rating_count+(row.rating_count===1?' reseña':' reseñas')
    : 'Sin reseñas todavía';
  const ratingText=pro?button(ratingLabel(b),()=>openReviews(),'pro-review'):node(pickupStore?'span':'p',ratingLabel(b),'rating');
  const region=b.country==='US' ? [b.state_code || b.listing?.state_code,b.listing?.postal].filter(Boolean).join(' ') : '';
  const fullAddress=[b.address,region].filter(Boolean).join(', ');
- if(fullAddress && (!shop || pickupStore)) desc.append(node('p',fullAddress));
+ if(!pro && fullAddress && (!shop || pickupStore)) desc.append(node('p',fullAddress));
  const directions=window.businessDirections({...b,address:fullAddress});
- if(directions) desc.append(directions);
- if(phone && !shop){
+ if(directions&&!pro) desc.append(directions);
+ if(pro){
+   desc.append(ratingText);
+   const place=[fullAddress,b.city].filter(Boolean).join(', ');
+   if(place){
+     const line=node('div',null,'profile-meta');
+     line.append(symbol('pin'));
+     if(directions?.tagName==='A'){directions.textContent=place;directions.title='Cómo llegar';line.append(directions);}
+     else line.append(node('span',place));
+     const km=window.businessDirections.kilometers(b);
+     if(Number.isFinite(km))line.append(node('span','· '+km.toFixed(1)+' km'));
+     desc.append(line);
+   }
+   if(b.demo)desc.append(node('p','Perfil de ejemplo · Datos ficticios. Contacto y solicitudes desactivados.','sample-note'));
+ }
+ if(phone && !shop && !b.demo){
    const line=node('p'),call=node('a',phone);
    call.href='tel:'+phone.replace(/[^0-9+]/g,'');
+   if(pro){line.className='profile-meta';line.append(symbol('phone'));}
    line.append(call);desc.append(line);
  }
  if(pickupStore){
@@ -133,13 +221,18 @@ function render(b){
    ratings.append(ratingText);
    desc.append(ratings);
    if(b.description)desc.append(node('h2','Sobre nosotros'), node('p',b.description));
- }else if(!shop)desc.append(ratingText);
+ }else if(!shop&&!pro)desc.append(ratingText);
  if(pro){
    if(portrait)desc.prepend(portrait);
    else desc.prepend(node('span',b.name.split(/\s+/).slice(0,2).map(x=>x[0]).join(''),'monogram'));
-   desc.append(contactPanel(b));
+   if(b.demo)desc.append(node('p',phone));
+   if(b.whatsapp && b.whatsapp.replace(/\D/g,'')!==String(phone||'').replace(/\D/g,''))desc.append(node('p','WhatsApp · '+b.whatsapp));
+   const work=services.find(item=>item.photo);
+   const cover=img(work?.photo)||categoryPhoto(b.title||'',services[0]?.category);
+   cover.className='pro-cover';cover.loading='eager';desc.prepend(cover);
+   desc.append(contactPanel(b,()=>selected));
    const bio=node('div',null,'pro-bio');
-   for(const [label,value] of [['Qué hago',b.description],['Experiencia',b.experience],['Atención',b.mode]]){
+   for(const [label,value] of [['Sobre mí',b.description],['Experiencia',compactExperience?'':b.experience],['Atención',b.mode]]){
      if(value)bio.append(node('h2',label),node('p',value));
    }
    desc.append(bio);
@@ -162,7 +255,7 @@ function render(b){
 
  root.append(head);
  const barber=!pro && b.category==='barberia';
- const serviceGrid=node('div',null,(barber||salonBooking)?'service-list':'grid');const servicePanel=node('section');servicePanel.append(serviceGrid);root.append(servicePanel);let selected=services.find(s=>s.id===q.get('servicio'))||services[0];
+ const serviceGrid=node('div',null,(barber||salonBooking)?'service-list':'grid');const servicePanel=node('section');servicePanel.append(serviceGrid);root.append(servicePanel);
  function checkout(lines, total, actions=[], payment=null) {
    const content=[node('p',b.name),...lines,node('strong',total)];
    if(payment){
@@ -176,20 +269,40 @@ function render(b){
    modal('Resumen de compra',[...content,...actions]);
  }
  function showAction(){
+  if(pro && b.demo){
+    const preview=button('Solicitar servicio · Ejemplo',()=>{},'cta');
+    preview.disabled=true;foot.hidden=false;foot.replaceChildren(preview);return;
+  }
   foot.replaceChildren();foot.hidden=!selected;if(!selected)return;
-  const name=selected.name||selected.title;foot.append(node('span',name+' · '+formatPrice(selected.price),'action-label'));
+  const name=selected.name||selected.title;if(!pro)foot.append(node('span',name+' · '+formatPrice(selected.price),'action-label'));
   const link=node('a',pro?'Solicitar servicio':'Ver horarios','cta');
   link.href=pro?'./independientes.html?'+new URLSearchParams({solicitar:selected.id,profesional:pro,country:b.country}):'./citas.html?'+new URLSearchParams({negocio:b.id,servicio:selected.id,paso:'horario'});
   if(salonBooking && !professional){foot.replaceChildren(node('span','Todavía no hay profesionales disponibles.'));return;}
   if(salonBooking)link.href+='&recurso='+encodeURIComponent(professional.id);
+  if(pro)link.setAttribute('aria-label','Solicitar servicio · '+name);
   foot.append(link);
  }
  let expanded=services.indexOf(selected)>3;
  function cards(){
   serviceGrid.replaceChildren();for(const s of expanded?services:services.slice(0,4)){
    const name=s.name||s.title;
-   const tile=button('',()=>{selected=s;for(const n of serviceGrid.children)n.setAttribute('aria-pressed',String(n===tile));showAction();},(barber||salonBooking)?'service-row':'tile');
+   const tile=button('',()=>{selected=s;if(pro)serviceGrid.classList.add('picked');if(pro)desc.querySelector('.pro-contact').dispatchEvent(new Event('servicechange'));for(const n of serviceGrid.children)n.setAttribute('aria-pressed',String(n===tile));showAction();},(barber||salonBooking)?'service-row':'tile');
    tile.setAttribute('aria-pressed',String(s===selected));
+   if(pro){
+    tile.className='service-row';
+    const body=node('span',null,'service-copy');
+    body.append(node('strong',name),node('small',[formatPrice(s.price),s.unit?'por '+s.unit:'',s.minutes?s.minutes+' min':''].filter(Boolean).join(' · ')));
+    if(s.description && s.description!==b.description){
+      const details=node('small',s.description,'service-description');
+      body.append(details);
+      tile.addEventListener('click',()=>{
+        for(const row of serviceGrid.children)if(row!==tile)row.classList.remove('show-description');
+        tile.classList.toggle('show-description');
+      });
+    }
+    tile.append(img(s.photo)||categoryPhoto(name,s.category),body,node('span','›','pro-arrow'));
+    serviceGrid.append(tile);continue;
+   }
    if(!barber && !salonBooking){
     const picture=img(s.photo), fallback=()=>categoryPhoto(name,s.category||b.category);
     if(picture)picture.onerror=()=>picture.replaceWith(fallback());
@@ -228,7 +341,7 @@ function render(b){
      choices.append(choice);
    }
    if(people.length)servicePanel.append(node('h2','Elige tu profesional'),choices);
- } else if(services.length) {
+ } else if(services.length && !pro) {
    servicePanel.append(button('Comprar servicio',()=>{
      const service=selected;
      const details=[node('p',service.name||service.title)];
@@ -374,6 +487,17 @@ function render(b){
  }
  if(!pro && !shop && b.description?.trim())tabs.append(button('Nosotros',()=>modal('Nosotros',[node('p',b.description)]),'pill'));
  if(services.length || b.table_booking)addTab('Servicios','services');
+ if(pro){
+   const gallery=services.filter(s=>s.photo && /^(https:\/\/|data:image\/jpeg;base64,)/i.test(s.photo));
+   tabs.append(button('Trabajos',()=>{
+     const photos=[];
+     for(const item of gallery){
+       const picture=img(item.photo);picture.className='product-detail-photo';picture.alt=item.title;
+       photos.push(node('h2',item.title),picture);
+     }
+     modal('Trabajos',photos.length?photos:[node('p','Todavía no hay fotos de trabajos publicados.')]);
+   },'pill'));
+ }
  if(!pro || catalog.length)addTab(shop?'Tienda':'Productos','products');
  if(b.table_booking){
    tables=tableCart({business:b,panel:tablesPanel,foot,basket,saveBasket,read,modal,node,button,img,
@@ -557,6 +681,7 @@ function render(b){
  const reviewTotal=node('small',ratingLabel(b)), feedback=node('div');
  function displayRatings(row){
    ratingText.textContent=reviewTotal.textContent=ratingLabel(row);
+   if(pro && row.rating_count)ratingText.replaceChildren(node('strong','★ '+Number(row.rating_average).toFixed(1)),node('span',' ('+row.rating_count+(row.rating_count===1?' reseña)':' reseñas)')));
    const lines=[node('p',reviewTotal.textContent)];
    for(let i=5;i>=1;i--)if(row.review_stars?.[i])lines.push(node('p',i+' ★ · '+row.review_stars[i]));
    for(const review of row.review_comments||[])lines.push(node('p',review.stars+' ★ · '+review.comment));
@@ -630,7 +755,7 @@ function render(b){
      content.push(editor);
      if(edit)editReview(editor);
    }
-   if(pro){
+   if(pro && !b.demo){
      const link=node('a','Valorar desde Mis solicitudes','cta');
      link.href='./independientes.html?vista=solicitudes&country='+b.country;
      content.push(node('p','Puedes valorar una solicitud cuando figure como atendida.'),link);
@@ -649,7 +774,7 @@ function render(b){
   }
   modal('Información',entries);
  });if(shop)tabs.append(button('Información',()=>info.click(),'pill'));
- tabs.append(button('Reseñas',()=>reviews.click(),'pill'));info.append(node('strong','Información'),summary);if(phone)info.append(node('small',phone));facts.append(reviews,info);if(!shop)root.append(facts);updateFooter();
+ tabs.append(button('Reseñas',()=>reviews.click(),'pill'));info.append(node('strong','Información'),summary);if(phone)info.append(node('small',phone));facts.append(reviews,info);if(!shop&&!pro)root.append(facts);updateFooter();
  if(!pro && location.hash==='#escribir-resena')openReviews(true);
 }
 async function offerOwnerEditor(b){

@@ -1,9 +1,4 @@
 .independent-directory{background:white}
-#graduate-banner{background:#191919;color:white;text-align:center;padding:12px 6%;border-radius:20px;container-type:inline-size}
-#graduate-banner img{display:block;background:white;width:100%;max-width:540px;margin:auto;padding:2px 2%;border-radius:13px}
-#graduate-banner h1{font-size:min(8cqw,43px);margin:7px 0 3px;letter-spacing:-.035em;font-weight:800}
-#graduate-banner p{font-size:min(4.36cqw,21px);margin:0 0 6px;line-height:1.25}
-#graduate-banner b{display:inline-block;background:white;color:#111;border-radius:24px;font-size:clamp(11px,3.25cqw,16px);padding:2px 14px}
 .independent-directory main>section:has(#filtros){border:none;margin:0;padding:0 8px}
 #filtros .filtergrid{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
 #filtros .wide{grid-column:1/-1}
@@ -17,12 +12,9 @@
 #examples,#chips{margin:0 8px}
 #examples h2{font-size:clamp(18px,4.6vw,24px);margin:3px 0 0;font-weight:800}
 .example{display:flex;align-items:center;gap:clamp(8px,3.5vw,18px);border-bottom:1px solid #ddd;padding:8px 0;font-size:clamp(12px,3.1vw,16px)}
-.example img,#sample img{width:clamp(52px,17.5vw,84px);aspect-ratio:1;object-fit:cover;border-radius:50%}
+.example img{width:clamp(52px,17.5vw,84px);aspect-ratio:1;object-fit:cover;border-radius:50%}
 .example b{display:block;font-size:clamp(16px,4.1vw,21px);font-weight:800}
 .example button{background:white;color:#111;margin:0 0 0 auto;white-space:nowrap;border-radius:12px;padding:7px 10px;font-size:13px;font-weight:700}
-#sample{width:min(90vw,410px);border:0;border-radius:20px;padding:22px}
-#sample::backdrop{background:#0007}
-#sample h2{margin:6px 0}
 .publish-service{display:inline-block;margin:14px 8px;font-weight:600}
 .independent-directory [hidden]{display:none!important}
 @media(max-width:500px){.independent-directory header{padding:9px 12px}.independent-directory .links{font-size:clamp(11px,3.3vw,14px)}.independent-directory #language{width:36px;height:36px}.independent-directory .tabs{gap:12px}.independent-directory .tabs a{padding:10px 6px}.independent-directory #chips button{padding:6px 14px}.independent-directory main{padding-top:12px}}
@@ -42,3 +34,17 @@
 .trade-rail .example img{width:clamp(44px,15vw,68px)}
 .trade-rail .example button{padding:7px 8px}
 .trade-rail .example:not(:only-child){padding:10px;border:1px solid #ddd;border-radius:14px;flex-wrap:wrap}
+
+/* Dos fichas por fila en el móvil, con desplazamiento por oficio. */
+.trade-rail:not(.expanded)>:not(:only-child){flex:0 0 min(calc((100% - 14px)/2),290px);box-sizing:border-box;overflow-wrap:anywhere}
+.trade-rail .example:not(:only-child),.trade-rail article:not(:only-child){display:flex;flex-direction:column;align-items:center;text-align:center;padding:10px 6px;gap:6px}
+.trade-rail .example:not(:only-child) button,.trade-rail article:not(:only-child) .profile-link{margin:auto 0 0;background:#171717;color:white;border-radius:9px;width:100%;padding:10px 3px}
+.trade-rail article:not(:only-child)>*{max-width:100%;margin:0}
+
+.trade-rail article{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:12px 8px;overflow-wrap:anywhere}
+.trade-rail article :is(h3,p){margin:0;font-size:14px}
+.trade-rail article h3{font-size:17px}
+.trade-rail .trade-avatar{position:relative;display:grid;place-items:center;flex:none;width:72px;height:72px;border-radius:50%;overflow:hidden;background:#171717;color:white;font-size:22px}
+.trade-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.trade-rail article .profile-link{display:block;text-align:center;text-decoration:none;padding:10px 6px;background:#171717;color:white;border-radius:9px;font-size:14px;font-weight:700}
+.trade-rail article details{font-size:14px;max-width:100%}.trade-rail article summary{cursor:pointer}
