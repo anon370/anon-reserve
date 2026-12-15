@@ -120,20 +120,32 @@ function begin(offer) {
 }
 function card(offer, categories) {
   const row = node('article'), info = node('p',translate(categories[offer.category])+' · '+offer.city);
-  const description = node('p',offer.description), phone = node('a',(english?'Call ':'Llamar al ')+offer.phone);
+  const avatar=node('span',offer.public_name.trim().split(/\s+/).slice(0,2).map(word=>word[0]).join(''));
+  avatar.className='trade-avatar';
+  if(offer.profile_photo?.startsWith('data:image/jpeg;base64,')){
+    const image=node('img');
+    image.alt='';image.loading='lazy';image.src=offer.profile_photo;
+    image.onerror=()=>image.remove();avatar.append(image);
+  }
   const request = node('a',english?'View profile':'Ver perfil');
   request.className='profile-link';
-  request.href='./ficha.html?'+new URLSearchParams({profesional:offer.professional_id||offer.id,servicio:offer.id,country:offer.country});
-  const price = offer.price === null ? translate('Precio a convenir') :
-    (offer.country === 'DO' ? 'RD$' : 'US$')+new Intl.NumberFormat(english?'en-US':'es-DO').format(Number(offer.price))+' / '+translate(offer.unit);
-  info.className = 'status'; description.className = 'description';
-  phone.href = 'tel:'+offer.phone.replace(/[^+0-9]/g,'');
-
-  row.append(node('h3',offer.public_name),node('strong',offer.title),info,description,node('p',price));
-  if (offer.rating_count) row.append(node('p','★ '+Number(offer.rating_average).toFixed(1)+' · '+offer.rating_count+(english?' reviews':' valoraciones')));
+  request.href='./ficha.html?'+new URLSearchParams({profesional:offer.id,servicio:offer.id,country:offer.country});
+  info.className='status';
+  row.append(avatar,node('h3',offer.public_name),info);
+  const details=node('details');
+  const price=offer.price==null ? translate('Precio a convenir') :
+    (offer.country==='DO'?'RD$':'US$')+Number(offer.price).toLocaleString(english?'en-US':'es-DO')+' / '+translate(offer.unit);
+  details.append(node('summary',offer.title),node('p',price),node('p',offer.description));
+  if(offer.phone){
+    const phone=node('a',(english?'Call ':'Llamar al ')+offer.phone);
+    phone.href='tel:'+offer.phone.replace(/[^+0-9]/g,'');
+    details.append(phone);
+  }
+  row.append(details);
+  if (offer.rating_count) row.append(node('p','★ '+Number(offer.rating_average).toFixed(1)+' ('+offer.rating_count+(english?' reviews)':' reseñas)')));
   else if (offer.rating_count===0) row.append(node('p',translate('Sin valoraciones')));
   if (offer.recommended) row.append(node('strong',translate('Recomendado')));
-  if (offer.phone) row.append(phone);
+
   row.append(request);
   return row;
 }
@@ -156,14 +168,8 @@ function updateExamples() {
   }
 }
 for (const row of samples) row.querySelector('button').onclick=()=>{
-  const dialog=el('sample'), electric=row.dataset.trade==='elec';
-  dialog.querySelector('img').src=row.querySelector('img').src;
-  el('sample-name').textContent=row.querySelector('b').textContent;
-  el('sample-trade').textContent=row.querySelector('span').textContent;
-  el('sample-description').textContent=electric ?
-    (english?'Outlet and lighting inspection · RD$800 per visit':'Revisión de tomacorrientes y luminarias · RD$800 por visita') :
-    (english?'Leak detection in bathrooms and kitchens · RD$700 per visit':'Localización de fugas en baños y cocinas · RD$700 por visita');
-  dialog.showModal();
+  const demo=row.dataset.trade==='elec'?'laura':'carlos';
+  location.assign('./ficha.html?profesional=ejemplo-'+demo);
 };
 const trades = new Map();
 function groupFor(key,label) {
