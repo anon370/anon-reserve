@@ -1,9 +1,4 @@
 .independent-directory{background:white}
-#graduate-banner{background:#191919;color:white;text-align:center;padding:12px 6%;border-radius:20px;container-type:inline-size}
-#graduate-banner img{display:block;background:white;width:100%;max-width:540px;margin:auto;padding:2px 2%;border-radius:13px}
-#graduate-banner h1{font-size:min(8cqw,43px);margin:7px 0 3px;letter-spacing:-.035em;font-weight:800}
-#graduate-banner p{font-size:min(4.36cqw,21px);margin:0 0 6px;line-height:1.25}
-#graduate-banner b{display:inline-block;background:white;color:#111;border-radius:24px;font-size:clamp(11px,3.25cqw,16px);padding:2px 14px}
 .independent-directory main>section:has(#filtros){border:none;margin:0;padding:0 8px}
 #filtros .filtergrid{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
 #filtros .wide{grid-column:1/-1}

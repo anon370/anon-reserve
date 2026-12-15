@@ -142,8 +142,6 @@ const samples = [...document.querySelectorAll('#examples .example')];
 const normalize = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 function updateExamples() {
   const f=filters.elements, local=f.country.value==='DO';
-  el('graduate-banner').hidden=!local;
-  el('regular-banner').hidden=local;
   const term=normalize(f.q.value.trim());
   const hideSamples=!local || (f.city.value && normalize(f.city.value)!=='santiago de los caballeros') ||
     Number(f.stars.value)>0 || Boolean(f.unit.value);
