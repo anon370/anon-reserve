@@ -47,7 +47,7 @@ export function rentalSection({b, q, node, button, modal, img, read, money}) {
   function summary(car,dates,enabled){
     const quote=Object.fromEntries(['original','discount','total','advance','balance','guarantee'].map(k=>[k,car[k]]));
     const key=crypto.randomUUID(),message=node('p');
-    const confirm=button('Reservar · Anticipo simulado '+cash(car.advance),async()=>{
+    const confirm=button('Reservar · Pago completo simulado '+cash(car.advance),async()=>{
       confirm.disabled=true;
       try{
         const {api}=await import('https://octopus-app-wmb69.ondigitalocean.app/api/plataforma/ui/mercado.js');
@@ -55,14 +55,14 @@ export function rentalSection({b, q, node, button, modal, img, read, money}) {
           const link=node('a','Iniciar sesión');link.href='./citas.html?vista=perfil';message.replaceChildren(link);return;
         }
         const receipt=await api('rentals/'+b.id+'/reserve/','POST',{...dates,vehicle:car.id,quote,requestId:key});
-        const link=node('a','Ver mis reservas');link.href='./citas.html?vista=perfil';
-        modal('Alquiler confirmado',[node('strong',car.name),node('p',b.address),node('p','Recogida · '+when(dates.start)),node('p','Referencia · '+receipt.reference),link]);load();
+        modal('Alquiler confirmado',[node('strong',car.name),node('p',b.address),node('p','Recogida · '+when(dates.start)),node('p','Pagado en simulación · '+cash(receipt.advance)),node('p','Garantía al recoger · '+cash(receipt.guarantee)),node('p','Referencia · '+receipt.reference)]);load();
       }catch(e){message.textContent=e.message;confirm.disabled=false;}
     },'cta');
-    confirm.disabled=!enabled;
+    confirm.disabled=!enabled || car.advance!==car.total || car.balance!==0;
+    if(enabled && confirm.disabled)message.textContent='El pago completo todavía no está disponible. Actualiza la ficha.';
     if(!enabled)message.textContent='La reserva simulada está desactivada para esta agencia.';
     const lines=[node('h3',car.name),node('p',when(dates.start)+' — '+when(dates.end))];
-    for(const [label,n] of [['Precio regular',car.original],['Descuento',car.discount],['Total del alquiler',car.total],['Anticipo simulado',car.advance],['Saldo al recoger',car.balance],['Garantía reembolsable',car.guarantee],['Total al recoger',car.balance+car.guarantee]])lines.push(node('p',label+' · '+cash(n)));
+    for(const [label,n] of [['Precio regular',car.original],['Descuento',car.discount],['Total del alquiler',car.total],['Pago completo simulado',car.advance],['Saldo al recoger',car.balance],['Garantía reembolsable',car.guarantee],['Total al recoger',car.balance+car.guarantee]])lines.push(node('p',label+' · '+cash(n)));
     modal('Resumen de alquiler',[...lines,confirm,message]);
   }
   form.onchange=load;form.onsubmit=e=>{e.preventDefault();load();};load();return area;

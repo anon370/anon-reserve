@@ -1,5 +1,5 @@
-import {rentalSection} from './alquileres.js?v=reserva18';
-import {tableCart} from './mesas.js?v=reserva25';
+import {rentalSection} from './alquileres.js?v=reserva30';
+import {tableCart} from './mesas.js?v=reserva30';
 import {categoryPhoto, money} from "./servicio-visual.js?v=reserva20";
 import {bookingRatingForm, ratingForm} from './valoraciones.js?v=resenas-negocios';
 const base='https://octopus-app-wmb69.ondigitalocean.app/api/plataforma/';
@@ -275,6 +275,10 @@ function render(b){
   }
   foot.replaceChildren();foot.hidden=!selected;if(!selected)return;
   const name=selected.name||selected.title;if(!pro)foot.append(node('span',name+' · '+formatPrice(selected.price),'action-label'));
+  if(!pro && !people.length){
+    foot.hidden=true;
+    return;
+  }
   const link=node('a',pro?'Solicitar servicio':'Ver horarios','cta');
   link.href=pro?'./independientes.html?'+new URLSearchParams({solicitar:selected.id,profesional:pro,country:b.country}):'./citas.html?'+new URLSearchParams({negocio:b.id,servicio:selected.id,paso:'horario'});
   if(salonBooking && !professional){foot.replaceChildren(node('span','Todavía no hay profesionales disponibles.'));return;}
@@ -341,13 +345,24 @@ function render(b){
      choices.append(choice);
    }
    if(people.length)servicePanel.append(node('h2','Elige tu profesional'),choices);
- } else if(services.length && !pro) {
+ } else if(services.length && !pro && !barber) {
    servicePanel.append(button('Comprar servicio',()=>{
      const service=selected;
      const details=[node('p',service.name||service.title)];
      if(service.minutes)details.push(node('p',service.minutes+' min'));
      if(service.unit)details.push(node('p','Por '+service.unit));
-     checkout(details,service.price==null?'Precio por consultar':'Total · '+formatPrice(service.price));
+     if(people.length){
+       const next=node('a','Elegir horario y continuar','cta');
+       next.href='./citas.html?'+new URLSearchParams({negocio:b.id,servicio:service.id,paso:'horario'});
+       modal('Reservar servicio',[...details,node('strong',formatPrice(service.price)),next]);
+       return;
+     }
+     if(!service.simulation_key){
+       modal('Servicio',[...details,node('p',Number(service.price)>0?'Consulta la disponibilidad con el negocio.':'Precio por consultar')]);
+       return;
+     }
+     checkout(details,'Pago completo · '+formatPrice(service.price),[],
+       simulatedPurchase([{key:service.simulation_key,quantity:1}]));
    },'more'));
  }
  if(b.table_booking)for(const item of drinks)item.category ||= 'Bebidas';

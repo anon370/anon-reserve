@@ -103,7 +103,7 @@ export function tableCart({business:b, panel, foot, basket, saveBasket, read, mo
     }
     lines.push(node('strong',priced?'Pagas ahora · '+format(due):'Total por confirmar'),node('p','Pendiente de la mesa · '+format(base-deposit)));
     const message=node('p');message.setAttribute('role','status');
-    const confirm=button(due?(choices?'Continuar al pago simulado':'Continuar a Stripe de prueba'):'Reservar mesa',async()=>{
+    const confirm=button(due?((choices || b.simulated_catalog_payments)?'Continuar al pago simulado':'Continuar a Stripe de prueba'):'Reservar mesa',async()=>{
       if(busy)return;
       busy=true;confirm.disabled=true;
       const controls=document.querySelectorAll('#detail-body input[name="table-payment"],#detail-body button:not(:disabled)');
@@ -122,7 +122,7 @@ export function tableCart({business:b, panel, foot, basket, saveBasket, read, mo
         const booking=await api('catalog/'+b.id+'/table-bookings/','POST',{...body,request_id:saved.attempt});
         reservationId=booking.id;
         if(booking.status==='cancelled'){saved.signature='';remember();throw Object.assign(Error('Esta reserva ha caducado. Elige la mesa de nuevo.'),{status:409});}
-        if(due && choices){
+        if(due && (choices || b.simulated_catalog_payments)){
           location.assign('./citas.html?pago='+encodeURIComponent(booking.id));return;
         }
         if(due){

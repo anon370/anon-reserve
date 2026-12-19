@@ -476,7 +476,7 @@ async function submitBooking(data){
   notice('Registrando tu cita…');
   try {
     const booking = await api('bookings/', 'POST', {...data, request_id: retry.id});
-    if (data.payment_choice==='full' && Number(booking.due_cents)!==Math.round(Number(data.quoted_price)*100)) {
+    if ((data.payment_choice==='full' || data.quoted_percent===100) && Number(booking.due_cents)!==Math.round(Number(data.quoted_price)*100)) {
       throw Error('El importe no coincide con el pago completo. Revisa la cita en Mis reservas antes de pagar.');
     }
     retry = null;
