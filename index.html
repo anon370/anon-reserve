@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es">
-<head><link rel="preconnect" href="https://octopus-app-wmb69.ondigitalocean.app" crossorigin><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; script-src 'sha256-4YrFXYOfSFvf0ALdXg2hLSImHS0+iG+LGP5wL8tNRi0=' 'sha256-+rufvyAI22d9slgQF+60PsTLr9rkx7YgEm4QPyfjHHs=' 'sha256-OhHE2cW6cR1xS0A5hw/A/0DGdxW1dIZxMbB88jSByTY=' 'sha256-Myn8k+w1r3E9/4qJP4prz0jF8PJIb1jKXEUcarDYLgs=' 'sha256-yGV6w93oT69cjaCbQlcVE4pZze3HA9DlJR8QsuRlID8=' 'sha256-QFY9WDjvJen23YDLPzhy03Wf6WA8f+oBABrv4x+pKD0='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' https://octopus-app-wmb69.ondigitalocean.app; connect-src 'self' https://octopus-app-wmb69.ondigitalocean.app; base-uri 'none'; form-action 'self'; object-src 'none'">
+<head><link rel="preconnect" href="https://octopus-app-wmb69.ondigitalocean.app" crossorigin><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; script-src 'sha256-6zljjZNnqd1Fr353hF4MIU95IX0Ip3s0UKy1tDQ+mRo=' 'sha256-+rufvyAI22d9slgQF+60PsTLr9rkx7YgEm4QPyfjHHs=' 'sha256-xsy30e7KJGUEqvDd/ZV780Xtt/ZiyJ71PoorOW6aZeQ=' 'sha256-Myn8k+w1r3E9/4qJP4prz0jF8PJIb1jKXEUcarDYLgs=' 'sha256-yGV6w93oT69cjaCbQlcVE4pZze3HA9DlJR8QsuRlID8=' 'sha256-QFY9WDjvJen23YDLPzhy03Wf6WA8f+oBABrv4x+pKD0='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' https://octopus-app-wmb69.ondigitalocean.app; connect-src 'self' https://octopus-app-wmb69.ondigitalocean.app; base-uri 'none'; form-action 'self'; object-src 'none'">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#151515">
@@ -155,6 +155,10 @@ dialog { border-radius: 27px; }
   position:relative; display:grid; place-items:center; width:100%; aspect-ratio:16/10; flex:none;
   background:#efefef; color:#525252; overflow:hidden; font-weight:650;
 }
+#business-results .cover[data-demo]::after {
+  content:attr(data-demo);position:absolute;top:7px;left:7px;border-radius:20px;
+  padding:3px 7px;background:#fff;color:#141414;font:700 10px/1.2 system-ui,sans-serif;
+}
 #business-results .cover img {
   position:absolute; inset:0; display:block; width:100%; height:100%;
   object-fit:cover; object-position:center;
@@ -206,24 +210,39 @@ dialog { border-radius: 27px; }
   #filters label:has(.picker) {background:#f5f5f5;padding:8px 6px;gap:0}
   #filters .picker-output {min-height:30px;background:transparent;border:0;padding-left:0;font-weight:650}
   #filters #activate-location {border-radius:9px}
-  .catalog-controls {display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .catalog-controls {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  body:not(.search-page) .catalog-controls label {display:flex;align-items:center;border:1px solid #ccc;border-radius:12px;position:relative;min-width:0;padding-left:10px;gap:4px}
+  body:not(.search-page) .catalog-controls label span::after {content:":"}
+  body:not(.search-page) .catalog-controls select:is(#sort,#score) {flex:1;min-width:0;padding:0 24px 0 0;border:0;text-overflow:ellipsis;background-position:calc(100% - 15px) 50%,calc(100% - 9px) 50%}
+  body:not(.search-page) .catalog-controls label:focus-within {outline:2px solid #222}
+  @media (max-width:359px) {
+    body:not(.search-page) .catalog-controls label {display:grid;padding:0;border:0}
+    body:not(.search-page) .catalog-controls select:is(#sort,#score) {padding-left:8px;border:1px solid #ccc;width:100%}
+  }
   .category-tools strong,.category-title h3 {font-size:20px;letter-spacing:-.035em}
   #categories {flex-wrap:nowrap}
   section[aria-labelledby="results-heading"] > .section-heading {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   #business-results .category-section {margin:16px 0}
   #business-results .category-section + .category-section {border:0;padding:0}
   #business-results .category-title {margin:0 0 5px;justify-content:space-between}
-  #business-results .business-rail {margin-right:-3.6vw;padding:0 3.6vw 2px 0;gap:10px}
-  #business-results .business-rail .catalog-card {flex-basis:71%;border:0;background:transparent;border-radius:0;box-shadow:none}
-  #business-results .business-rail .cover {aspect-ratio:2.85;border-radius:10px}
-  #business-results .business-rail .card-copy {padding:4px 6px}
+  #business-results .category-toggle {font-weight:600;font-size:.88rem;min-height:44px;white-space:nowrap}
+  #business-results .business-rail {width:auto;margin-right:-3.6vw;padding:0 3.6vw 2px 0;gap:10px;scrollbar-width:none;scroll-padding:0}
+  #business-results .business-rail::-webkit-scrollbar {display:none}
+  #business-results .business-rail .catalog-card {flex:0 0 min(42%,15rem);border:0;background:transparent;border-radius:0;box-shadow:none}
+  #business-results .business-rail .cover {aspect-ratio:1.48;border-radius:12px}
+  #business-results .business-rail .cover img.portrait {object-fit:cover}
+  #business-results .business-rail .card-copy {padding:5px 1px 0;gap:3px}
+  #business-results .business-rail h3 {font-size:clamp(.88rem,3.9vw,1rem);letter-spacing:-.025em;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  #business-results .business-rail .card-line {display:flex;gap:5px;align-items:center;font-size:.83rem;line-height:1.25;min-width:0}
+  #business-results .business-rail .card-line span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #business-results .business-rail .card-line svg {flex:none;width:1.05em;height:1.05em}
   #business-results .business-rail .reserve-label {display:none}
   .reserva-dock {width:100%;bottom:0;padding:3px 0 max(3px,env(safe-area-inset-bottom));border-radius:0;background:white;border:0;border-top:1px solid #eee;box-shadow:none}
   .reserva-dock a[aria-current=page] {background:white;text-decoration:underline;text-underline-offset:4px}
 }
 </style>
 <script defer src="./portada-santiago.js" integrity="sha256-Myn8k+w1r3E9/4qJP4prz0jF8PJIb1jKXEUcarDYLgs="></script>
-<script defer src="./actualizar.js?v=reserva30" data-app="reserva" integrity="sha256-4YrFXYOfSFvf0ALdXg2hLSImHS0+iG+LGP5wL8tNRi0="></script></head>
+<script defer src="./actualizar.js?v=reserva31" data-app="reserva" integrity="sha256-6zljjZNnqd1Fr353hF4MIU95IX0Ip3s0UKy1tDQ+mRo="></script></head>
 <body>
   <dialog id="bienvenida" aria-label="ANON Reserva">
     <div class="entrada" tabindex="-1" autofocus>
@@ -557,6 +576,26 @@ async function showPhoto(box) {
 }
 const expandedCategories = new Set();
 
+function railDetail(value, icon, filled=false) {
+  const line = document.createElement('p');
+  line.className = 'card-line';
+  const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox','0 0 24 24');
+  svg.setAttribute('width','15');
+  svg.setAttribute('height','15');
+  svg.setAttribute('aria-hidden','true');
+  const path = document.createElementNS(svg.namespaceURI,'path');
+  path.setAttribute('d',icon === 'pin'
+    ? 'M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13ZM15 9a3 3 0 1 0-6 0 3 3 0 0 0 6 0'
+    : 'M12 2 15 8.4 22 9.4 17 14.4 18.2 21.5 12 18.1 5.8 21.5 7 14.4 2 9.4 9 8.4Z');
+  path.setAttribute('stroke','currentColor');
+  path.setAttribute('stroke-width','1.8');
+  path.setAttribute('stroke-linejoin','round');
+  path.setAttribute('fill',filled?'currentColor':'none');
+  svg.append(path);
+  line.append(svg,textNode('span',value));
+  return line;
+}
 function drawResults() {
   const container = el('business-results'), notice = el('notice');
   photoObserver?.disconnect();
@@ -652,7 +691,8 @@ function drawResults() {
         card.href = './ficha.html?'+params;
       }
       card.className = 'business-card catalog-card';
-      const initials = row.name.trim().split(/\s+/u).slice(0,2).map(word=>[...word][0]).join('').toUpperCase();
+      const displayName = searchPage ? row.name : row.name.replace(/^\s*DEMO\s*·\s*/iu,'') || row.name;
+      const initials = displayName.trim().split(/\s+/u).slice(0,2).map(word=>[...word][0]).join('').toUpperCase();
       const cover = textNode('span',initials,'cover');
       cover.setAttribute('aria-hidden','true');
       if (row.id) {
@@ -660,14 +700,21 @@ function drawResults() {
         photoObserver.observe(cover);
       }
       const copy = textNode('div','','card-copy');
-      copy.append(textNode('h3',row.name));
+      const title = textNode('h3',displayName);
+      if (displayName !== row.name) {
+        cover.dataset.demo = 'DEMO';
+        title.setAttribute('aria-label',row.name);
+      }
+      copy.append(title);
       if (searchPage) copy.append(textNode('p',categoryLabel(categoryKey(row.category)) || row.category,'card-line'));
       const region = row.country==='US' ? row.catalogState || row.state_code : '';
-      const place = [row.city,region,searchPage ? t(row.country) : ''].filter(Boolean).join(', ') || row.address;
-      if (place) copy.append(textNode('p',place,'card-line'));
+      const cityLabel = !expanded && row.country === 'DO' && normalize(row.city) === 'santiago de los caballeros' ? 'Santiago' : row.city;
+      const place = [cityLabel,region,searchPage ? t(row.country) : ''].filter(Boolean).join(', ') || row.address;
+      if (place) copy.append(expanded ? textNode('p',place,'card-line') : railDetail(place,'pin'));
       const count = Number(row.rating_count) || 0;
       const reviews = count ? '★ '+publicRating(row).toFixed(1)+' ('+count+' '+(language?(count===1?'review':'reviews'):(count===1?'reseña':'reseñas'))+')' : (language?'No reviews':'Sin reseñas');
-      const rating = textNode('p',reviews,'card-line');
+      const rating = expanded ? textNode('p',reviews,'card-line')
+        : railDetail(count ? publicRating(row).toFixed(1)+' ('+count+')' : reviews,'star',count>0);
       if (count) rating.setAttribute('aria-label',publicRating(row).toFixed(1)+(language?' out of 5, ':' de 5, ')+count+(language?' reviews':' reseñas'));
       copy.append(rating);
       const distance = window.businessDirections(row,Boolean(language),true);
