@@ -365,13 +365,16 @@ function render(b){
        simulatedPurchase([{key:service.simulation_key,quantity:1}]));
    },'more'));
  }
- if(b.table_booking)for(const item of drinks)item.category ||= 'Bebidas';
+ const dining = !pro && ['restaurante','bar','bar_restaurante'].includes(b.category);
  const catalog=[...products,...drinks];
  const productPanel=node('section');
  root.append(productPanel);
  let productMode=shop || !services.length && (!pro || catalog.length>0);
  const basket=new Map();
- const categoryOf=item=>clothing?(item.category?.trim() || 'General'):(item.category||'General');
+ const categoryOf=item=>{
+   const label = item.category?.trim() || 'General';
+   return dining && /^plato del d[ií]a$/iu.test(label) ? 'Plato del día' : label;
+ };
  const categoryKey=label=>clothing?label.toLocaleLowerCase('es'):label;
  const modelKey=item=>JSON.stringify([categoryKey(categoryOf(item)),item.name]);
  const models=new Map();
@@ -606,6 +609,8 @@ function render(b){
      if(photo)detail.append(photo);
      const body=node('span',null,'tile-text');
      body.append(node('strong',item.name),node('small',formatPrice(item.price)+(!clothing && item.unit?' / '+item.unit:'')));
+     if(dining && categoryOf(item)==='Plato del día' && item.description)
+       body.append(node('small',item.description));
      detail.append(body);
      const add=button(deli?'+':'Comprar',()=>{
        if(pickupStore){openProduct(item);return;}
@@ -619,6 +624,7 @@ function render(b){
  }
  if(catalog.length || clothing){
    const labels=[...(shop?['']:[]),...(clothing?list(b.product_categories):[]),...catalog.map(categoryOf)];
+   if(dining && labels.includes('Plato del día'))labels.unshift('Plato del día');
    const categories=new Map();
    for(const name of labels)if(!categories.has(categoryKey(name)))categories.set(categoryKey(name),name);
    for(const label of categories.values()){
