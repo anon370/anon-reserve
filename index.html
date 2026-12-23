@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es">
-<head><link rel="preconnect" href="https://octopus-app-wmb69.ondigitalocean.app" crossorigin><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; script-src 'sha256-iR5uCY13WQaL7rSwKvt7WAE6gd2Z2EmON5llliCFKbg=' 'sha256-+rufvyAI22d9slgQF+60PsTLr9rkx7YgEm4QPyfjHHs=' 'sha256-xsy30e7KJGUEqvDd/ZV780Xtt/ZiyJ71PoorOW6aZeQ=' 'sha256-Myn8k+w1r3E9/4qJP4prz0jF8PJIb1jKXEUcarDYLgs=' 'sha256-yGV6w93oT69cjaCbQlcVE4pZze3HA9DlJR8QsuRlID8=' 'sha256-QFY9WDjvJen23YDLPzhy03Wf6WA8f+oBABrv4x+pKD0='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' https://octopus-app-wmb69.ondigitalocean.app; connect-src 'self' https://octopus-app-wmb69.ondigitalocean.app; base-uri 'none'; form-action 'self'; object-src 'none'">
+<head><link rel="preconnect" href="https://octopus-app-wmb69.ondigitalocean.app" crossorigin><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; script-src 'sha256-4WKazTljvrs4gIpbjiTbHBJ0AWmhtUpJ9dp0cY056nk=' 'sha256-+rufvyAI22d9slgQF+60PsTLr9rkx7YgEm4QPyfjHHs=' 'sha256-HEvCQiQHnwXbt66QoejTahyDg74LGZEcDR6DRY2yaJU=' 'sha256-Myn8k+w1r3E9/4qJP4prz0jF8PJIb1jKXEUcarDYLgs=' 'sha256-yGV6w93oT69cjaCbQlcVE4pZze3HA9DlJR8QsuRlID8=' 'sha256-QFY9WDjvJen23YDLPzhy03Wf6WA8f+oBABrv4x+pKD0='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' https://octopus-app-wmb69.ondigitalocean.app; connect-src 'self' https://octopus-app-wmb69.ondigitalocean.app; base-uri 'none'; form-action 'self'; object-src 'none'">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#151515">
@@ -242,7 +242,7 @@ dialog { border-radius: 27px; }
 }
 </style>
 <script defer src="./portada-santiago.js" integrity="sha256-Myn8k+w1r3E9/4qJP4prz0jF8PJIb1jKXEUcarDYLgs="></script>
-<script defer src="./actualizar.js?v=reserva32" data-app="reserva" integrity="sha256-iR5uCY13WQaL7rSwKvt7WAE6gd2Z2EmON5llliCFKbg="></script></head>
+<script defer src="./actualizar.js?v=reserva33" data-app="reserva" integrity="sha256-4WKazTljvrs4gIpbjiTbHBJ0AWmhtUpJ9dp0cY056nk="></script></head>
 <body>
   <dialog id="bienvenida" aria-label="ANON Reserva">
     <div class="entrada" tabindex="-1" autofocus>
@@ -324,7 +324,6 @@ const businessCategories = [
   ['cafeteria','Cafeterías','Cafés',['Café','Coffee shop']],
   ['restaurante','Restaurantes','Restaurants',['Restaurant']],
   ['mixto','Barbería y salón','Barbershop & salon',['Barberías y salones','Barber & salon']],
-  ['bar_restaurante','Bares y restaurantes','Bars & restaurants',['Bar y restaurante','Bar & restaurant']],
   ['colmado','Colmados','Neighborhood groceries',['Neighborhood grocery']],
   ['supermercado','Supermercados','Supermarkets',['Supermarket']],
   ['banco','Bancos','Banks',['Bank']],
@@ -395,6 +394,8 @@ for (const [key,es,en,forms] of businessCategories) {
   searchWords.set(key,normalize([es,en,...forms].join(' ')));
   for (const form of [key,es,en,...forms]) aliases.set(normalize(form),key);
 }
+// Keep legacy listings accessible until their owners pick a category.
+for (const form of ['bar_restaurante','Bar y restaurante','Bar & restaurant','Bares y restaurantes','Bars & restaurants']) aliases.set(normalize(form),'otro');
 function categoryLabel(key) {
   if (key === 'deli' && el('country').value === 'US') return 'Deli Market';
   return known.get(key)?.[language];
