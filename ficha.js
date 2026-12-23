@@ -9,7 +9,7 @@ const list=x=>Array.isArray(x)?x:[];
 const days=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
 function node(tag,text,cl){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cl)n.className=cl;return n;}
 function button(text,action,cl){const n=node('button',text,cl);n.type='button';n.onclick=action;return n;}
-function img(src){if(typeof src!=='string'||!(/^(https:\/\/|data:image\/jpeg;base64,)/i).test(src))return null;const n=node('img');n.alt='';n.loading='lazy';n.referrerPolicy='no-referrer';n.src=src;n.onerror=()=>n.remove();return n;}
+function img(src){if(typeof src!=='string'||!/^\.\/imagenes\/sabor-[0-3]\.webp$/.test(src)&&!(/^(https:\/\/|data:image\/jpeg;base64,)/i).test(src))return null;const n=node('img');n.alt='';n.loading='lazy';n.referrerPolicy='no-referrer';n.src=src;n.onerror=()=>n.remove();return n;}
 async function read(path){const r=await fetch(base+path,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(15000)});if(!r.ok)throw Object.assign(Error('No se pudo abrir esta ficha.'),{status:r.status});return r.json();}
 function modal(title,content){document.querySelector('#dialog-title').textContent=title;document.querySelector('#detail-body').replaceChildren(...content);if(!document.querySelector('#details').open)document.querySelector('#details').showModal();}
 document.querySelector('#dismiss').onclick=()=>document.querySelector('#details').close();
@@ -367,6 +367,14 @@ function render(b){
  }
  const dining = !pro && ['restaurante','bar','bar_restaurante'].includes(b.category);
  const catalog=[...products,...drinks];
+ // Sample images belong exclusively to the Miami demo. Merchant photos always win.
+ if(b.id==='4b88e955-a5a7-4245-82de-db49fe791b1f' && b.name.startsWith('DEMO ·')){
+   const samples=['Pollo a la plancha','Mofongo de camarones','Tostones','Jugo de chinola'];
+   for(const item of catalog){
+     const i=samples.indexOf(item.name);
+     if(i>=0 && !item.photo)item.photo='./imagenes/sabor-'+i+'.webp';
+   }
+ }
  const productPanel=node('section');
  root.append(productPanel);
  let productMode=shop || !services.length && (!pro || catalog.length>0);
@@ -578,7 +586,7 @@ function render(b){
  }
  function openProduct(item){
    const content=[],photo=img(item.photo);
-   if(photo){photo.className='product-detail-photo';content.push(photo);}
+   if(photo){photo.className='product-detail-photo';photo.alt=item.name;content.push(photo);}
    content.push(node('strong',formatPrice(item.price)+((deli || b.category==='ferreteria') && item.unit?' / '+item.unit:'')));
 
    if(item.description)content.push(node('p',item.description));
@@ -606,7 +614,7 @@ function render(b){
      const tile=node('article',null,'tile product-card');
      const detail=button('',()=>clothing?openClothing(item):openProduct(item),'product-preview');
      const photo=img(item.photo);
-     if(photo)detail.append(photo);
+     if(photo){photo.alt=item.name;photo.decoding='async';detail.append(photo);}
      const body=node('span',null,'tile-text');
      body.append(node('strong',item.name),node('small',formatPrice(item.price)+(!clothing && item.unit?' / '+item.unit:'')));
      if(dining && categoryOf(item)==='Plato del día' && item.description)

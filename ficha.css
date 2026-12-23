@@ -265,3 +265,8 @@ body:has(.pro-page){background:white}
 .pro-page .service-row:not(.show-description) .service-description{display:none}
 .pro-page + footer .cta{flex:1;border-radius:9px}
 .pro-page button:disabled,.pro-page + footer button:disabled{opacity:.72;cursor:default}
+
+body:not(.clothing-store):not(.deli-store) #profile .product-preview:has(img){min-width:0;gap:clamp(.45rem,2.4vw,.9rem)}
+body:not(.clothing-store):not(.deli-store) #profile .product-preview img{flex:none;width:clamp(64px,21vw,110px);height:auto;aspect-ratio:1;border-radius:12px;object-fit:cover}
+.product-preview .tile-text{min-width:0;overflow-wrap:anywhere}
+.product-detail-photo{border-radius:14px}
