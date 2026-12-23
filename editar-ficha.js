@@ -23,7 +23,7 @@ function promotions(parent,rows,kind,country='DO'){const offer=kind==="offers",m
  const picture=menu?uploader(line,'Foto del producto',row.photo):null;
  const price=field(line,country==='US'?'Precio en US$':'Precio en RD$',row.price,'number');if(price){price.min=0;price.step='.01';}
  const start=offer?field(line,'Desde',row.start,'date'):null,end=offer?field(line,'Hasta',row.end,'date'):null;
- line.append(action('Quitar',()=>{readers.delete(line);line.remove();}));parent.append(line);readers.set(line,()=>({name:name.value.trim(),description:desc.value.trim(),...(price.value?{price:price.value}:{}),...(offer?{start:start.value,end:end.value}:{}),...(menu?{price:price.value,category:category.value.trim(),photo:picture()}:{})}));}
+ line.append(action('Quitar',()=>{readers.delete(line);line.remove();}));parent.append(line);readers.set(line,()=>({name:name.value.trim(),description:desc.value.trim(),...(price.value?{price:price.value}:{}),...(offer?{start:start.value,end:end.value}:{}),...(menu?{price:price.value,category:category.value.trim(),weekdays:row.weekdays,photo:picture()}:{})}));}
  for(const row of rows||[])add(row);parent.append(action(offer?'Añadir oferta':menu?'Añadir producto, plato o bebida':'Añadir membresía',()=>add()));return ()=>Array.from(readers.values(),f=>f());
 }
 function pointBox(loc){
