@@ -1,3 +1,5 @@
+import {productKeys,baskets,badge} from './cesta.js?v=reserva36';
+addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 import {rentalSection} from './alquileres.js?v=reserva35';
 import {tableCart} from './mesas.js?v=reserva35';
 import {categoryPhoto, money} from "./servicio-visual.js?v=reserva20";
@@ -414,15 +416,7 @@ function render(b){
    }
  }
  const cartKey='anon-reserva:carrito:'+JSON.stringify([pro?'profesional':'negocio',id]);
- const keys=new Map(), occurrences=new Map();
- for(const item of catalog){
-   const fields=[item.id||'',item.category||'General',item.name,item.unit||''];
-   if(clothing && (item.color || item.size))fields.push(item.color||'',item.size||'');
-   const identity=JSON.stringify(fields);
-   const ordinal=occurrences.get(identity)||0;
-   keys.set(item,JSON.stringify([identity,ordinal]));
-   occurrences.set(identity,ordinal+1);
- }
+ const keys=productKeys(catalog,clothing);
  try{
    const saved=new Map(JSON.parse(sessionStorage.getItem(cartKey)||'[]'));
    for(const item of catalog){
@@ -431,7 +425,7 @@ function render(b){
    }
  }catch{}
  function saveBasket(){
-   try{sessionStorage.setItem(cartKey,JSON.stringify(Array.from(basket,([item,count])=>[keys.get(item),count])));}catch{}
+   try{if(!basket.size)sessionStorage.removeItem(cartKey);else sessionStorage.setItem(cartKey,JSON.stringify(Array.from(basket,([item,count])=>[keys.get(item),count])));badge();}catch{modal('Carrito',[node('p','No se pudo guardar el carrito en este dispositivo.')]);}
  }
  const tabs=node('div',null,'store-tabs');
  head.prepend(tabs);
@@ -528,6 +522,10 @@ function render(b){
      lines.push(simulatedPurchase([...basket].map(([item,quantity])=>({key:item.simulation_key,quantity})),true));
    else if(pickupStore)lines.push(node('p','Recoger en tienda · '+(b.address || b.name)));
    if(!classic)lines.push(button('Seguir comprando',()=>document.querySelector('#details').close(),'more'));
+   if(!classic && baskets().length>1){
+     foot.append(button('Ver carrito de todos los negocios',()=>location.assign('./carrito.html'),'cta product-order'));
+     return;
+   }
    foot.append(button('Ver carrito · '+total,()=>classic?modal('Carrito · '+b.name,lines):orderSummary('Tu carrito',lines),'cta product-order'));
  }
  function addTab(label,mode){

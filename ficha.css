@@ -323,3 +323,8 @@ body:not(.clothing-store):not(.deli-store) #profile .product-preview img{flex:no
 .order-dialog #detail-body .deli-cart-item p:not(:first-of-type){grid-column:-3;font-size:.84rem;color:#555}
 .order-dialog #detail-body .deli-cart-item:has(button+button) img{grid-row:1/5}
 .order-dialog #detail-body p:not(:empty)+.cta{margin-top:14px}
+
+.mast .tools{display:flex;justify-content:flex-end;align-items:center;gap:12px;font-size:14px}
+.mast .cart-link{position:relative;display:grid;place-items:center;min-height:44px;width:32px}
+.mast #cart-count:not(:empty){position:absolute;top:0;right:-4px;background:#171717;color:white;border-radius:16px;min-width:17px;text-align:center;font:bold 11px/17px system-ui}
+@media(max-width:365px){.mast .tools{gap:5px;font-size:12px}}
