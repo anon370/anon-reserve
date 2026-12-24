@@ -314,3 +314,12 @@ body:not(.clothing-store):not(.deli-store) #profile .product-preview img{flex:no
 .order-dialog #detail-body .deli-cart-item button{grid-column:-3;justify-self:start;margin:0}
 .order-dialog #detail-body .order-item button{display:block}
 @media(max-width:370px){#details.order-dialog{padding:0 14px 14px}.order-table span{font-size:.78rem}.order-choices label{padding:10px;gap:7px}.order-choices label,.order-dialog #detail-body .cta{font-size:.9rem}}
+.order-dialog #detail-body .order-row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #eee}
+.order-row strong:first-child{font-weight:400}
+.order-dialog #detail-body>.order-cover+strong,.order-dialog #detail-body>.order-cover+p:not(:empty){display:block;margin-top:18px;font-size:1.06rem;font-weight:650}
+.order-dialog #detail-body a.cta{text-decoration:none;text-align:center}
+.order-dialog #detail-body .more,.order-dialog #detail-body .cta+button{margin:10px 0 0;width:100%}
+.order-dialog #detail-body .deli-cart-item img{margin:0}
+.order-dialog #detail-body .deli-cart-item p:not(:first-of-type){grid-column:-3;font-size:.84rem;color:#555}
+.order-dialog #detail-body .deli-cart-item:has(button+button) img{grid-row:1/5}
+.order-dialog #detail-body p:not(:empty)+.cta{margin-top:14px}

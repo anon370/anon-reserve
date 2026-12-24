@@ -62,8 +62,11 @@ export function rentalSection({b, q, node, button, modal, img, read, money}) {
     if(enabled && confirm.disabled)message.textContent='El pago completo todavía no está disponible. Actualiza la ficha.';
     if(!enabled)message.textContent='La reserva simulada está desactivada para esta agencia.';
     const lines=[node('h3',car.name),node('p',when(dates.start)+' — '+when(dates.end))];
-    for(const [label,n] of [['Precio regular',car.original],['Descuento',car.discount],['Total del alquiler',car.total],['Pago completo simulado',car.advance],['Saldo al recoger',car.balance],['Garantía reembolsable',car.guarantee],['Total al recoger',car.balance+car.guarantee]])lines.push(node('p',label+' · '+cash(n)));
-    modal('Resumen de alquiler',[...lines,confirm,message]);
+    for(const [label,n] of [['Precio regular',car.original],['Descuento',car.discount],['Total del alquiler',car.total],['Pago completo simulado',car.advance],['Saldo al recoger',car.balance],['Garantía reembolsable',car.guarantee],['Total al recoger',car.balance+car.guarantee]]){
+      const row=node('div',null,label==='Pago completo simulado'?'order-totals':'order-row');
+      row.append(node('strong',label),node('strong',cash(n)));lines.push(row);
+    }
+    modal('Resumen de alquiler',[...lines,confirm,message],car.photo);
   }
   form.onchange=load;form.onsubmit=e=>{e.preventDefault();load();};load();return area;
 }

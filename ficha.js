@@ -1,4 +1,4 @@
-import {rentalSection} from './alquileres.js?v=reserva30';
+import {rentalSection} from './alquileres.js?v=reserva35';
 import {tableCart} from './mesas.js?v=reserva35';
 import {categoryPhoto, money} from "./servicio-visual.js?v=reserva20";
 import {bookingRatingForm, ratingForm} from './valoraciones.js?v=resenas-negocios';
@@ -240,7 +240,7 @@ function render(b){
    desc.append(bio);
  }
  title.append(desc);root.append(title);
- if(!pro && b.category==='rent_car')root.append(rentalSection({b,q,node,button,modal,img,read,money}));
+ if(!pro && b.category==='rent_car')root.append(rentalSection({b,q,node,button,modal:orderSummary,img,read,money}));
  const photos=list(b.business_photos);
  if(photos.length>1){
    const group=node('div',null,'store-gallery');group.setAttribute('aria-label','Fotos del negocio');
@@ -267,7 +267,12 @@ function render(b){
    copy.append(node('strong',b.name));hero.append(copy);
    modal(title,[hero,...lines],true);
  }
- function checkout(lines, total, actions=[], payment=null) {
+ function orderAmount(label,value){
+   const amount=node('div',null,'order-totals');
+   amount.append(node('strong',label),node('strong',value));
+   return amount;
+ }
+ function checkout(lines, total, actions=[], payment=null, source=null) {
    const content=[node('p',b.name),...lines,node('strong',total)];
    if(payment){
      content.push(node('p','Pago simulado · Sin cargo real.'),payment);
@@ -278,7 +283,10 @@ function render(b){
      content.push(node('p','Los pagos están deshabilitados por el momento.'),pay);
    }
    if(barber||salonBooking||pro)modal('Resumen de compra',[...content,...actions]);
-   else orderSummary('Resumen de compra',[...content.slice(1),...actions]);
+   else {
+     const parts=total.split(' · ');
+     orderSummary('Resumen de compra',[...lines,orderAmount(parts[0],parts.slice(1).join(' · ')),...content.slice(lines.length+2),...actions],source);
+   }
  }
  function showAction(){
   if(pro && b.demo){
@@ -366,15 +374,15 @@ function render(b){
      if(people.length){
        const next=node('a','Elegir horario y continuar','cta');
        next.href='./citas.html?'+new URLSearchParams({negocio:b.id,servicio:service.id,paso:'horario'});
-       modal('Reservar servicio',[...details,node('strong',formatPrice(service.price)),next]);
+       orderSummary('Reservar servicio',[...details,orderAmount('Precio',formatPrice(service.price)),next],service.photo);
        return;
      }
      if(!service.simulation_key){
-       modal('Servicio',[...details,node('p',Number(service.price)>0?'Consulta la disponibilidad con el negocio.':'Precio por consultar')]);
+       orderSummary('Servicio',[...details,node('p',Number(service.price)>0?'Consulta la disponibilidad con el negocio.':'Precio por consultar')],service.photo);
        return;
      }
      checkout(details,'Pago completo · '+formatPrice(service.price),[],
-       simulatedPurchase([{key:service.simulation_key,quantity:1}]));
+       simulatedPurchase([{key:service.simulation_key,quantity:1}]),service.photo);
    },'more'));
  }
  const dining = !pro && ['restaurante','bar','bar_restaurante'].includes(b.category);
@@ -472,7 +480,8 @@ function render(b){
        if(['bar','restaurante','bar_restaurante','bebidas','ferreteria'].includes(b.category)){
          const tracking=node('a','Seguir mi pedido','cta');tracking.href='./citas.html?vista=pedidos&pedido='+encodeURIComponent(receipt.receipt);receiptLines.push(tracking);
        }
-       modal('Recibo simulado',receiptLines);
+       if(barber||salonBooking||pro)modal('Recibo simulado',receiptLines);
+       else orderSummary('Recibo simulado',[receiptLines[0],orderAmount('Pago registrado',formatPrice(receipt.total/100)),...receiptLines.slice(3)]);
      } catch(error){pay.after(node('p',error.message));pay.disabled=false;}
    },'cta');
    if(pickupStore){const form=node('div');form.append(node('strong','Recoger en tienda'),node('p',fullAddress||b.name),pay);return form;}
@@ -511,17 +520,14 @@ function render(b){
    }
    const total=allPriced?formatPrice(totalCents/100):'Total por confirmar';
    const totalLabel=allPriced?'Total · '+total:'Total por confirmar';
-   if(pickupStore)lines.unshift(node('p','Recoger en tienda · '+(b.address || b.name)));
+
    const classic=barber||salonBooking||pro;
    if(classic)lines.push(node('strong',totalLabel));
-   else{
-     const amount=node('div',null,'order-totals');
-     amount.append(node('strong',allPriced?'Total':'Total por confirmar'),node('strong',allPriced?total:''));
-     lines.push(amount);
-   }
+   else lines.push(orderAmount(allPriced?'Total':'Total por confirmar',allPriced?total:''));
    if(b.simulated_catalog_payments && allPriced && [...basket.keys()].every(i=>i.simulation_key))
      lines.push(simulatedPurchase([...basket].map(([item,quantity])=>({key:item.simulation_key,quantity})),true));
-   if(shop)lines.push(button('Seguir comprando',()=>document.querySelector('#details').close(),'more'));
+   else if(pickupStore)lines.push(node('p','Recoger en tienda · '+(b.address || b.name)));
+   if(!classic)lines.push(button('Seguir comprando',()=>document.querySelector('#details').close(),'more'));
    foot.append(button('Ver carrito · '+total,()=>classic?modal('Carrito · '+b.name,lines):orderSummary('Tu carrito',lines),'cta product-order'));
  }
  function addTab(label,mode){
@@ -703,7 +709,7 @@ function render(b){
            actions.push(save);
            if(b.simulated_catalog_payments && item.simulation_key)payment=simulatedPurchase([{key:item.simulation_key,quantity:1}]);
          }
-         checkout(lines,total,actions,payment);
+         checkout(lines,total,actions,payment,item.photo);
        }));
      });
      modal(label,cards.length?cards:[node('p',empty)]);

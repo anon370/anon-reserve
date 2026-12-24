@@ -422,6 +422,32 @@ function isSalon(){
   return ['salon','mixto'].includes(business?.category);
 }
 
+function businessReview(data){
+  const dialog=el('business-review'),service=getService();
+  const person=business.resources.find(r=>r.id===data.resource_id);
+  const price=Math.round(Number(service.price||0)*100);
+  const percent=data.payment_choice==='full'?100:Number(data.quoted_percent||0);
+  const due=Math.floor((price*percent+50)/100);
+  const format=n=>money(n/100,business.country);
+  const hero=el('business-cover');
+  hero.replaceChildren();
+  const src=business.profile_photo||business.business_photos?.[0]?.src||business.photo||service.photo;
+  if(src && /^(https:\/\/|data:image\/jpeg;base64,)/i.test(src)){
+    const photo=document.createElement('img');photo.alt='';photo.onerror=()=>photo.remove();photo.src=src;hero.append(photo);
+  }
+  hero.append(node('strong',business.name));
+  el('business-service').textContent=[service.name,person?.name].filter(Boolean).join(' · ');
+  el('business-time').textContent=whenLabel(data.start);
+  el('business-price').textContent=format(price);
+  el('business-now').textContent=format(due);
+  el('business-balance').textContent=format(price-due);
+  el('business-change').onclick=()=>dialog.close();
+  el('business-close').onclick=()=>dialog.close();
+  el('business-confirm').textContent=due?'Continuar al pago de prueba':'Confirmar reserva';
+  el('business-confirm').onclick=()=>{dialog.close();submitBooking(data);};
+  dialog.showModal();
+}
+
 function salonReview(data){
   const service=getService();
   const person=business.resources.find(row=>row.id===data.resource_id);
@@ -462,6 +488,7 @@ el('reservar').addEventListener('submit', async event => {
     if (person.payment_recipient) data.quoted_recipient = person.payment_recipient;
   }
   if(isSalon()){salonReview(data);return;}
+  if(business.category!=='barberia'){businessReview(data);return;}
   await submitBooking(data);
 });
 
