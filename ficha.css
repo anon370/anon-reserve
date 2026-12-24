@@ -240,7 +240,7 @@ footer .product-order{width:100%}
 .rental-section form{display:flex;flex-wrap:wrap;gap:.75rem}.rental-section label{display:grid;flex:1;min-width:9rem;gap:.3rem}
 .rental-section input,.rental-section button{padding:.65rem;border-radius:10px;border:1px solid #aaa;font:inherit}
 .rental-section button[aria-pressed=true]{background:#151515;color:white}.rental-section form>div{width:100%;display:flex;gap:.5rem}
-.rental-section article{padding:.8rem 0;border-top:1px solid #ddd}.rental-section article img{width:100%;max-height:220px;object-fit:cover;border-radius:12px}
+.rental-section article img{width:100%;max-height:220px;object-fit:cover;border-radius:12px}
 /* Pestañas que abren una ventana («Reseñas», «Información», «Nosotros»): mismo aspecto que las demás pestañas. */
 .store-tabs .pill{border-radius:0;font-weight:inherit}
 .pro-page .identity.store-identity{display:block;text-align:center;padding:16px 0;overflow-wrap:anywhere}
@@ -288,8 +288,29 @@ body:has(.pro-page){background:white}
 .pro-page .pro-bio h2{font-size:20px;margin-top:10px}
 .pro-page .section-head{margin:7px 0 0}
 .pro-page .store-tabs button{padding:9px 2px;font-size:15px}
-.pro-page .grid{grid-template-columns:minmax(0,1fr);gap:0}
-.pro-page .service-row,.pro-page .service-row[aria-pressed=true]{padding:8px 3px 8px 0;min-height:66px;gap:12px;border:0;border-bottom:1px solid #ddd;box-shadow:none;border-radius:0}
+.pro-page .grid{grid-template-columns:minmax(0,1fr);gap:10px}
+.pro-page .service-row {
+  min-height:66px;
+  gap:10px;
+  padding:10px;
+  border-radius:15px;
+  overflow-wrap:anywhere;
+}
+.pro-page .service-row:not([aria-pressed=true]),
+.ficha-publica .rental-section article,
+.ficha-publica #detail-body article.catalog-item {
+  background:#fff;
+  border:1px solid #dcdcdc;
+  border-radius:15px;
+  box-shadow:0 2px 5px rgb(0 0 0 / 4%);
+}
+.ficha-publica .rental-section article,
+.ficha-publica #detail-body article.catalog-item {
+  margin-block:10px;
+  padding:12px;
+  overflow-wrap:anywhere;
+}
+.rental-section article .cta {max-width:100%;white-space:normal}
 .pro-page .service-row img{width:29%;max-width:126px;aspect-ratio:1.85}
 .pro-page .service-copy small{color:#505050}
 .pro-page .pro-arrow{font-size:26px}
