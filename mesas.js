@@ -1,6 +1,6 @@
 import {money} from './servicio-visual.js';
 
-export function tableCart({business:b, panel, foot, basket, saveBasket, read, modal, node, button, img, chooseTables, seeProducts}) {
+export function tableCart({business:b, panel, foot, basket, saveBasket, read, modal, summary, node, button, img, chooseTables, seeProducts}) {
   const format=cents=>money(cents/100,b.country);
   const storage='anon-reserva:mesa:'+b.id;
   const stamp=new Intl.DateTimeFormat('es',{timeZone:b.timezone,hour:'2-digit',minute:'2-digit',timeZoneName:'short'});
@@ -72,22 +72,33 @@ export function tableCart({business:b, panel, foot, basket, saveBasket, read, mo
   function checkout(){
     if(!pick){chooseTables();return;}
     const {base,percent,deposit,due,priced,minimum,choices,full}=sums();
-    const lines=[node('strong',pick.name),node('p',day.value+' · '+stamp.format(new Date(time.value))),
-      node('p','Precio de mesa · '+format(base))];
+    const lines=[];
+    const date=new Date(time.value);
+    const local=opts=>new Intl.DateTimeFormat('es-DO',{timeZone:b.timezone,...opts}).format(date);
+    const when=local({weekday:'short',day:'numeric',month:'short',year:'numeric'});
+    const hour=local({hour:'numeric',minute:'2-digit',hour12:true});
+    const table=node('section',null,'order-table');
+    table.append(node('strong',pick.name),node('strong',format(base)),
+      node('span',when.charAt(0).toUpperCase()+when.slice(1)+' · '+hour),
+      button('Cambiar mesa',()=>{document.querySelector('#details').close();chooseTables();},'order-link'));
+    lines.push(table);
     if(choices){
-      lines.push(node('strong','¿Cómo quieres pagar la mesa?'));
-      for(const [complete,label] of [[false,'Anticipo del '+percent+' % · '+format(minimum)],[true,'Pago completo · '+format(base)]]){
+      const group=node('fieldset',null,'order-choices');
+      group.append(node('legend','¿Cómo quieres pagar la mesa?'));
+      for(const complete of [false,true]){
         const row=node('label'),radio=node('input');
         radio.type='radio';radio.name='table-payment';radio.checked=full===complete;
         radio.onchange=()=>{
           if(busy){radio.checked=false;return;}
           saved.full=complete;remember();updateFooter();checkout();
+          document.querySelector('#detail-body input:checked')?.focus({preventScroll:true});
         };
-        row.append(radio,document.createTextNode(' '+label));
-        const option=node('article');option.append(row);lines.push(option);
+        row.append(radio,node('span',complete?'Pago completo':'Anticipo del '+percent+' %'),
+          node('strong',format(complete?base:minimum)));
+        group.append(row);
       }
+      lines.push(group);
     }else lines.push(node('p','Anticipo '+percent+' % · '+format(deposit)));
-    lines.push(button('Cambiar mesa',()=>{document.querySelector('#details').close();chooseTables();},'pill'));
     if(b.simulated_catalog_payments && basket.size && [...basket.keys()].every(i=>i.simulation_key)){
       lines.push(button('Comprar solo los productos',()=>{
         saved.group='';draw();
@@ -98,10 +109,17 @@ export function tableCart({business:b, panel, foot, basket, saveBasket, read, mo
     const items=[];
     for(const [item,qty] of basket){
       items.push({key:item.cart_key,qty});
-      const row=node('p',qty+' × '+item.name+' · '+(hasPrice(item)?money(Number(item.price)*qty,b.country):'Precio por consultar')+' ');
-      row.append(button('Quitar',()=>{basket.delete(item);saveBasket();checkout();updateFooter();},'pill'));lines.push(row);
+      const row=node('div',null,'order-item'),photo=img(item.photo);
+      if(photo)row.append(photo);
+      const desc=node('div');
+      desc.append(node('strong',qty+' × '+item.name),button('Quitar',()=>{basket.delete(item);saveBasket();checkout();updateFooter();},'order-link'));
+      row.append(desc,node('strong',hasPrice(item)?money(Number(item.price)*qty,b.country):'Precio por consultar'));
+      lines.push(row);
     }
-    lines.push(node('strong',priced?'Pagas ahora · '+format(due):'Total por confirmar'),node('p','Pendiente de la mesa · '+format(base-deposit)));
+    const totals=node('div',null,'order-totals');
+    totals.append(node('span','Pendiente en el local'),node('span',format(base-deposit)),
+      node('strong',priced?'Pagas ahora':'Total por confirmar'),node('strong',priced?format(due):''));
+    lines.push(totals);
     const message=node('p');message.setAttribute('role','status');
     const confirm=button(due?((choices || b.simulated_catalog_payments)?'Continuar al pago simulado':'Continuar a Stripe de prueba'):'Reservar mesa',async()=>{
       if(busy)return;
@@ -146,7 +164,9 @@ export function tableCart({business:b, panel, foot, basket, saveBasket, read, mo
     },'cta');
     if(due && !b.test_checkout){confirm.disabled=true;message.textContent='El pago en línea todavía no está disponible en este negocio.';}
     if(!priced){confirm.disabled=true;message.textContent='Quita los productos con precio por consultar para continuar.';}
-    lines.push(message,confirm);modal('Tu carrito · '+b.name,lines);
+    lines.push(message,confirm);
+    const photoIndex=pick.photo_key?(b.table_photo_keys||[]).indexOf(pick.photo_key):-1;
+    summary('Tu reserva',lines,b.business_photos?.[photoIndex]?.src);
   }
   day.onchange=()=>{saved.group='';load();};time.onchange=draw;
   load();
