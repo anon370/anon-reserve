@@ -212,7 +212,6 @@ footer .product-order{width:100%}
 }
 .clothing-store .product-preview { display: flex; flex-direction: column; align-items: stretch; gap: 0; height: 100%; }
 .clothing-store .product-preview .tile-text { flex: 1; }
-.clothing-store .product-preview img { display:block; width: 100%; height: auto; aspect-ratio: 4 / 5; border-radius: 0; object-fit: cover; }
 
 .clothing-store .tile-text small { color: var(--ink); font-size: 1rem; font-weight: 700; }
 .clothing-store .product-detail-photo { display: block; width:100%; max-height: 44dvh; object-fit: contain; }
@@ -362,3 +361,31 @@ body:not(.clothing-store):not(.deli-store) #profile .product-preview img{flex:no
 .mast .cart-link{position:relative;display:grid;place-items:center;min-height:44px;width:32px}
 .mast #cart-count:not(:empty){position:absolute;top:0;right:-4px;background:#171717;color:white;border-radius:16px;min-width:17px;text-align:center;font:bold 11px/17px system-ui}
 @media(max-width:365px){.mast .tools{gap:5px;font-size:12px}}
+
+/* A thumbnail shares the row with its label. Missing images keep the text-only card. */
+.clothing-store .product-preview:has(img) {
+  flex-direction: row;
+  align-items: center;
+  padding: clamp(6px, 2vw, 12px);
+  gap: clamp(6px, 2vw, 12px);
+}
+.clothing-store .product-preview img {
+  flex: none;
+  width: 37%;
+  height: auto;
+
+  border-radius: 9px;
+  object-fit: contain; background: #f6f5f4; aspect-ratio: 1;
+}
+.clothing-store .product-preview img + .tile-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 5px;
+  padding: 0;
+  min-height: 72px;
+}
+.clothing-store .product-preview img + .tile-text::after { content: none; }
+.clothing-store .product-preview img + .tile-text strong { font-size: clamp(.8rem, 3.5vw, .95rem); }
+.clothing-store .product-preview img + .tile-text small { font-size: clamp(.84rem, 3.65vw, 1rem); }
