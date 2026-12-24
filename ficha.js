@@ -38,6 +38,9 @@ async function load(){
  if(!id)throw Error('Elige una ficha desde el directorio.');
  if(!pro){
    const b=await read('catalog/'+encodeURIComponent(id)+'/');
+   if(b.category==='ropa'&&b.name==='DEMO · Urban Style Boutique'){
+     try{(await import('./fotos-boutique.js?v=reserva38')).demoPhotos(b)}catch{}
+   }
    if(!['DO','US'].includes(b.country))throw Error('Esta ficha está fuera de los países disponibles.');
    if(!b.listing){const all=await read('catalog/?country='+b.country);Object.assign(b,all.businesses.find(x=>x.id===b.id)||{});}
    return b;

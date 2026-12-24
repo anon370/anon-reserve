@@ -24,6 +24,9 @@ async function load(c){
    const res=await fetch(base+'catalog/'+encodeURIComponent(c.id)+'/',{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(15000)});
    if(!res.ok)throw Error();
    const b=await res.json();
+   if(b.category==='ropa'&&b.name==='DEMO · Urban Style Boutique'){
+     try{(await import('./fotos-boutique.js?v=reserva38')).demoPhotos(b)}catch{}
+   }
    if(b.id!==c.id||!['US','DO'].includes(b.country))throw Error();
    c.name=b.name;c.country=b.country;c.category=b.category;
    if(['barberia','salon','mixto'].includes(b.category)||!b.simulated_catalog_payments||
