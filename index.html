@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es">
-<head><link rel="preconnect" href="https://octopus-app-wmb69.ondigitalocean.app" crossorigin><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; script-src 'sha256-LQf7469dbdSrQDObuPlKoLsf6G9AsEsLMFUGNc846qw=' 'sha256-x/3H3aknSqXWTO3jrsQWGPH4hZKBRXAwn7eNEOOESJw=' 'sha256-+rufvyAI22d9slgQF+60PsTLr9rkx7YgEm4QPyfjHHs=' 'sha256-HEvCQiQHnwXbt66QoejTahyDg74LGZEcDR6DRY2yaJU=' 'sha256-Myn8k+w1r3E9/4qJP4prz0jF8PJIb1jKXEUcarDYLgs=' 'sha256-yGV6w93oT69cjaCbQlcVE4pZze3HA9DlJR8QsuRlID8=' 'sha256-QFY9WDjvJen23YDLPzhy03Wf6WA8f+oBABrv4x+pKD0='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' https://octopus-app-wmb69.ondigitalocean.app; connect-src 'self' https://octopus-app-wmb69.ondigitalocean.app; base-uri 'none'; form-action 'self'; object-src 'none'">
+<head><link rel="preconnect" href="https://octopus-app-wmb69.ondigitalocean.app" crossorigin><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; script-src 'sha256-LQf7469dbdSrQDObuPlKoLsf6G9AsEsLMFUGNc846qw=' 'sha256-H6uwH0nHLQoeqfqfAeFef2+X0Ejg8EfH8gwiPNKlOno=' 'sha256-+rufvyAI22d9slgQF+60PsTLr9rkx7YgEm4QPyfjHHs=' 'sha256-gg4EJD4tXUEv8+n8COlpNojU8SVloPPTg8FWuAgM4dU=' 'sha256-Myn8k+w1r3E9/4qJP4prz0jF8PJIb1jKXEUcarDYLgs=' 'sha256-yGV6w93oT69cjaCbQlcVE4pZze3HA9DlJR8QsuRlID8=' 'sha256-QFY9WDjvJen23YDLPzhy03Wf6WA8f+oBABrv4x+pKD0='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' https://octopus-app-wmb69.ondigitalocean.app; connect-src 'self' https://octopus-app-wmb69.ondigitalocean.app; base-uri 'none'; form-action 'self'; object-src 'none'">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#151515">
@@ -242,7 +242,7 @@ dialog { border-radius: 27px; }
 }
 </style>
 <script defer src="./portada-santiago.js" integrity="sha256-Myn8k+w1r3E9/4qJP4prz0jF8PJIb1jKXEUcarDYLgs="></script>
-<script defer src="./actualizar.js?v=reserva39" data-app="reserva" integrity="sha256-x/3H3aknSqXWTO3jrsQWGPH4hZKBRXAwn7eNEOOESJw="></script><script type="module" src="./cesta.js?v=reserva36" integrity="sha256-LQf7469dbdSrQDObuPlKoLsf6G9AsEsLMFUGNc846qw="></script></head>
+<script defer src="./actualizar.js?v=reserva40" data-app="reserva" integrity="sha256-H6uwH0nHLQoeqfqfAeFef2+X0Ejg8EfH8gwiPNKlOno="></script><script type="module" src="./cesta.js?v=reserva36" integrity="sha256-LQf7469dbdSrQDObuPlKoLsf6G9AsEsLMFUGNc846qw="></script></head>
 <body>
   <dialog id="bienvenida" aria-label="ANON Reserva">
     <div class="entrada" tabindex="-1" autofocus>
@@ -355,6 +355,40 @@ const businessCategories = [
   ["car_wash", "Car wash y lavado de autos", "Car washes", ["Car wash", "Carwash", "Lavado de autos", "Lavadero", "Autolavado", "Detailing"]],
   ["tapiceria", "Tapicerías", "Upholstery shops", ["Tapicería", "Tapicero", "Tapizado", "Upholstery"]],
   ["repuestos", "Repuestos de vehículos y motores", "Auto & motorcycle parts", ["Repuestos", "Piezas", "Repuestos de motores", "Piezas de motor", "Auto parts", "Motorcycle parts", "Parts store"]],
+  ["gimnasio", "Gimnasios", "Gyms", ["Gimnasio", "Gym", "Fitness center"]],
+  ["crossfit", "Centros de CrossFit", "CrossFit gyms", ["Centro de CrossFit", "CrossFit gym", "Cross fit"]],
+  ["academia_baile", "Academias de baile", "Dance academies", ["Academia de baile", "Dance academy", "Escuela de danza", "Dance school"]],
+  ["cancha_futbol", "Canchas de fútbol", "Soccer fields", ["Cancha de fútbol", "Soccer field", "Fútbol sala", "Futsal", "Football pitch"]],
+  ["letreros", "Fabricantes de letreros", "Sign makers", ["Fabricante de letreros", "Sign maker", "Rótulos", "Sign shop"]],
+  ["smoothie_shop", "Smoothie Shops", "Smoothie shops", ["Smoothie Shop", "Smoothie shop", "Batidos", "Smoothie bar"]],
+  ["vape_shop", "Vape Shops", "Vape shops", ["Vape Shop", "Vape shop", "Tienda de vapeadores"]],
+  ["pizzeria", "Pizzerías", "Pizza shops", ["Pizzería", "Pizza shop", "Pizza parlor"]],
+  ["panaderia", "Panaderías", "Bakeries", ["Panadería", "Bakery", "Panificadora"]],
+  ["reposteria", "Reposterías", "Pastry shops", ["Repostería", "Pastry shop", "Pastelería", "Bizcochos", "Cake shop"]],
+  ["heladeria", "Heladerías", "Ice cream shops", ["Heladería", "Ice cream shop", "Gelato"]],
+  ["carniceria", "Carnicerías", "Butcher shops", ["Carnicería", "Butcher shop", "Meat market"]],
+  ["pescaderia", "Pescaderías", "Fish markets", ["Pescadería", "Fish market", "Seafood market"]],
+  ["fruteria", "Fruterías", "Fruit shops", ["Frutería", "Fruit shop", "Fruit stand"]],
+  ["jugueteria", "Jugueterías", "Toy stores", ["Juguetería", "Toy store", "Toy shop"]],
+  ["spa", "Spas", "Spas", ["Spa", "Day spa"]],
+  ["farmacia", "Farmacias", "Pharmacies", ["Farmacia", "Pharmacy", "Botica", "Drugstore"]],
+  ["laboratorio_clinico", "Laboratorios clínicos", "Clinical laboratories", ["Laboratorio clínico", "Clinical laboratory", "Análisis clínicos", "Medical lab"]],
+  ["clinica_dental", "Clínicas dentales", "Dental clinics", ["Clínica dental", "Dental clinic", "Dentista", "Odontología", "Dentist"]],
+  ["accesorios_vehiculos", "Tiendas de accesorios para vehículos", "Car accessories stores", ["Tienda de accesorios para vehículos", "Car accessories store", "Accesorios de vehículos", "Auto accessories"]],
+  ["cabana", "Cabañas", "Cabins", ["Cabaña", "Cabin", "Cabañas turísticas"]],
+  ["agencia_viajes", "Agencias de viajes", "Travel agencies", ["Agencia de viajes", "Travel agency", "Travel agent"]],
+  ["colegio", "Colegios", "Schools", ["Colegio", "School", "Escuela privada", "Private school"]],
+  ["academia_idiomas", "Academias de idiomas", "Language academies", ["Academia de idiomas", "Language academy", "Escuela de idiomas", "Language school"]],
+  ["escuela_conduccion", "Escuelas de conducción", "Driving schools", ["Escuela de conducción", "Driving school", "Escuela de manejo", "Autoescuela"]],
+  ["agencia_marketing", "Agencias de marketing", "Marketing agencies", ["Agencia de marketing", "Marketing agency", "Mercadeo", "Marketing digital"]],
+  ["courier", "Couriers", "Couriers", ["Courier", "Casillero", "Paquetería"]],
+  ["transporte_privado", "Empresas de transporte privado", "Private transportation companies", ["Empresa de transporte privado", "Private transportation company", "Chofer privado", "Private driver"]],
+  ["mudanza", "Empresas de mudanzas", "Moving companies", ["Empresa de mudanzas", "Moving company", "Mudanceros", "Movers"]],
+  ["estudio_grabacion", "Estudios de grabación", "Recording studios", ["Estudio de grabación", "Recording studio", "Estudio musical"]],
+  ["salon_eventos", "Salones de eventos", "Event venues", ["Salón de eventos", "Event venue", "Salón de fiestas", "Banquet hall"]],
+  ["servicios_migratorios", "Oficinas de servicios migratorios", "Immigration services offices", ["Oficina de servicios migratorios", "Immigration services office", "Inmigración", "Trámites migratorios"]],
+  ["agencia_seguros", "Agencias de seguros", "Insurance agencies", ["Agencia de seguros", "Insurance agency", "Aseguradora"]],
+  ["ciberseguridad", "Empresas de ciberseguridad", "Cybersecurity companies", ["Empresa de ciberseguridad", "Cybersecurity company", "Seguridad informática", "Cyber security"]],
   ['otro','Otros negocios','Other businesses',['Otro tipo de negocio','Otro negocio','Other business']]
 ];
 const translations = {
