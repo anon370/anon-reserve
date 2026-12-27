@@ -1,3 +1,4 @@
+import {checkoutProducts,validUnits,maxStores,maxLines} from './compra.js?v=reserva41';
 import {baskets,productKeys} from './cesta.js?v=reserva36';
 
 const base='https://octopus-app-wmb69.ondigitalocean.app/api/plataforma/';
@@ -37,7 +38,7 @@ async function load(c){
    for(const [item,key] of productKeys([...(b.products||[]),...(b.listing?.drinks||[])],b.category==='ropa'))menu.set(key,item);
    c.lines=Array.from(c.rows,([key,quantity])=>{
      const item=menu.get(key),unit=Math.round(Number(item?.price)*100);
-     const valid=item?.simulation_key&&Number.isSafeInteger(unit)&&unit>0&&Number.isInteger(quantity)&&quantity>0&&quantity<=100;
+     const valid=item?.simulation_key&&Number.isSafeInteger(unit)&&unit>0&&validUnits(quantity);
      return {key,quantity,item,unit,valid};
    });
  }catch{c.error=true}
@@ -79,7 +80,7 @@ function card(c){
      for(const [sign,delta,label] of [['−',-1,'Restar'],['+',1,'Sumar']]){
        const b=button(sign,()=>change(c,key,q+delta));
        b.setAttribute('aria-label',label+' una unidad de '+item.name);
-       b.disabled=q+delta<1||q+delta>100;
+       b.disabled=!validUnits(q+delta);
        controls.append(b);
        if(delta===-1)controls.append(el('span',q));
      }
@@ -111,7 +112,7 @@ function render(){
  for(const country of countries){
    const group=orders.filter(c=>c.country===country);
    const total=group.reduce((sum,c)=>sum+subtotal(c),0);
-   if(group.length>20||group.reduce((n,c)=>n+c.lines.length,0)>100){
+   if(group.length>maxStores||group.reduce((n,c)=>n+c.lines.length,0)>maxLines){
      status.textContent='Por moneda se admiten hasta 20 negocios y 100 productos distintos.';continue;
    }
    pay.append(button('Pagar '+price(country,total)+' · Simulado',()=>confirmCart(country,group,total),'primary'));
@@ -121,20 +122,13 @@ async function confirmCart(country,group,total){
  if(footer.inert)return;
  footer.inert=shops.inert=true;
  status.textContent='Confirmando tu compra…';
- const token='anon-reserva:confirmacion:'+country;
  try{
    const {api}=await import('https://octopus-app-wmb69.ondigitalocean.app/api/plataforma/ui/mercado.js');
    if(!(await api('auth/session/')).authenticated){
      status.replaceChildren(link('Inicia sesión y vuelve al carrito','./citas.html?vista=perfil'));return;
    }
    const groups=group.map(c=>({business_id:c.id,quoted:subtotal(c),items:c.lines.map(l=>({key:l.item.simulation_key,quantity:l.quantity}))}));
-   const signature=JSON.stringify(groups);
-   const old=JSON.parse(sessionStorage.getItem(token)||'null');
-   const request_id=old?.signature===signature?old.request_id:crypto.randomUUID();
-   sessionStorage.setItem(token,JSON.stringify({signature,request_id}));
-   const result=await api('simulated-catalog/cart/checkout/','POST',{country,groups,request_id});
-   if(!result.simulated||result.country!==country||result.total!==total||result.orders.length!==group.length||
-      !group.every(c=>result.orders.some(o=>o.business_id===c.id&&o.total===subtotal(c)&&o.receipt)))throw Error();
+   const result=await checkoutProducts(api,country,groups,total);
    const box=el('article');
    box.append(el('h2','Pago simulado confirmado'),el('p','Total pagado · '+price(country,total)));
    for(const c of group){
@@ -142,7 +136,7 @@ async function confirmCart(country,group,total){
      box.append(el('p',c.name+' · '+price(country,order.total)),el('small','Recibo #'+order.receipt));
      sessionStorage.removeItem(c.key);c.rows.clear();
    }
-   sessionStorage.removeItem(token);
+   result.finish();
    receipts.append(box);render();scrollTo(0,0);
  }catch{
    status.replaceChildren('No pudimos confirmar la compra. Conservamos tu carrito. ',link('Actualizar precios','./carrito.html'));

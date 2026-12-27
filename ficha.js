@@ -1,3 +1,4 @@
+import {checkoutProducts,validUnits,maxUnits} from './compra.js?v=reserva41';
 import {productKeys,baskets,badge} from './cesta.js?v=reserva36';
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 import {rentalSection} from './alquileres.js?v=reserva35';
@@ -485,17 +486,20 @@ function render(b){
    for(const tab of tabs.children)tab.setAttribute('aria-pressed',String(tab.dataset.mode===(value?'products':'services')));
    updateFooter();
  }
- function simulatedPurchase(items, fromCart=false) {
+ function simulatedPurchase(items, fromCart=false, quoted) {
+   const shared=fromCart&&!barber&&!salonBooking&&!pro;
    const attemptKey='anon-reserva:pago:'+b.id;
    let requestId;
    const pay=button(b.category==='bebidas'?'Confirmar compra de bebidas (pago simulado)':'Confirmar pago simulado',async()=>{
      pay.disabled=true;
      try {
        const delivery=pickupStore?{fulfillment:'pickup',address:''}:{};
-       const signature=JSON.stringify([items,delivery]);
-       const prior=JSON.parse(sessionStorage.getItem(attemptKey)||'null');
-       requestId = prior?.signature===signature ? prior.id : crypto.randomUUID();
-       sessionStorage.setItem(attemptKey,JSON.stringify({signature,id:requestId}));
+       if(!shared){
+         const signature=JSON.stringify([items,delivery]);
+         const prior=JSON.parse(sessionStorage.getItem(attemptKey)||'null');
+         requestId = prior?.signature===signature ? prior.id : crypto.randomUUID();
+         sessionStorage.setItem(attemptKey,JSON.stringify({signature,id:requestId}));
+       }
        const {api}=await import('https://octopus-app-wmb69.ondigitalocean.app/api/plataforma/ui/mercado.js');
        const session=await api('auth/session/');
        if(!session.authenticated){
@@ -504,10 +508,11 @@ function render(b){
          modal('Inicia sesión para pagar',[node('p','Accede a tu cuenta de ANON Reserva para completar la compra simulada.'),login]);
          return;
        }
-       const receipt=await api('simulated-catalog/'+b.id+'/checkout/','POST',{items,request_id:requestId,...delivery});
+       const result=shared?await checkoutProducts(api,b.country,[{business_id:b.id,quoted,items}],quoted):null;
+       const receipt=result?result.orders[0]:await api('simulated-catalog/'+b.id+'/checkout/','POST',{items,request_id:requestId,...delivery});
        if(!receipt.simulated)throw Error('Revisa la confirmación del pago.');
-       sessionStorage.removeItem(attemptKey);
-       if(fromCart){basket.clear();saveBasket();updateFooter();}
+       if(!shared)sessionStorage.removeItem(attemptKey);
+       if(fromCart){basket.clear();saveBasket();updateFooter();result?.finish();}
        const receiptLines=[node('strong','Pedido AN-'+receipt.receipt),node('p',b.name),node('p','Pago registrado · '+formatPrice(receipt.total/100))];
        if(['bar','restaurante','bar_restaurante','bebidas','ferreteria'].includes(b.category)){
          const tracking=node('a','Seguir mi pedido','cta');tracking.href='./citas.html?vista=pedidos&pedido='+encodeURIComponent(receipt.receipt);receiptLines.push(tracking);
@@ -557,7 +562,7 @@ function render(b){
    if(classic)lines.push(node('strong',totalLabel));
    else lines.push(orderAmount(allPriced?'Total':'Total por confirmar',allPriced?total:''));
    if(b.simulated_catalog_payments && allPriced && [...basket.keys()].every(i=>i.simulation_key))
-     lines.push(simulatedPurchase([...basket].map(([item,quantity])=>({key:item.simulation_key,quantity})),true));
+     lines.push(simulatedPurchase([...basket].map(([item,quantity])=>({key:item.simulation_key,quantity})),true,totalCents));
    else if(pickupStore)lines.push(node('p','Recoger en tienda · '+(b.address || b.name)));
    if(!classic)lines.push(button('Seguir comprando',()=>document.querySelector('#details').close(),'more'));
    if(!classic && baskets().length>1){
@@ -631,8 +636,10 @@ function render(b){
        content.push(guide);
      }
      const count=node('span',quantity), step=node('div',null,'store-step');
-     step.append(node('span','Cantidad'),button('−',()=>{quantity=Math.max(1,quantity-1);count.textContent=quantity;}),count,button('+',()=>{quantity++;count.textContent=quantity;}));
+     step.append(node('span','Cantidad'),button('−',()=>{quantity=Math.max(1,quantity-1);count.textContent=quantity;}),count,button('+',()=>{quantity=Math.min(maxUnits,quantity+1);count.textContent=quantity;}));
      content.push(step,button(editing?'Guardar selección':'Agregar al carrito',()=>{
+       const existing=editing&&chosen===original?0:basket.get(chosen)||0;
+       if(!validUnits(existing+quantity)){count.textContent='Máximo '+maxUnits;return;}
        if(editing)basket.delete(original);
        basket.set(chosen,(basket.get(chosen)||0)+quantity);
        saveBasket();updateFooter();
@@ -651,7 +658,7 @@ function render(b){
    if(item.description)content.push(node('p',item.description));
    let quantity=1;
    const count=node('span','1'),step=node('div',null,'store-step');
-   step.append(node('span',(deli || b.category==='ferreteria') && item.unit?'Cantidad ('+item.unit+')':'Cantidad'),button('−',()=>{quantity=Math.max(1,quantity-1);count.textContent=quantity;}),count,button('+',()=>{quantity++;count.textContent=quantity;}));
+   step.append(node('span',(deli || b.category==='ferreteria') && item.unit?'Cantidad ('+item.unit+')':'Cantidad'),button('−',()=>{quantity=Math.max(1,quantity-1);count.textContent=quantity;}),count,button('+',()=>{quantity=Math.min(maxUnits,quantity+1);count.textContent=quantity;}));
    let pack=1;
    if(b.category==='bebidas'){
      const label=node('label','Presentación '),selector=node('select');
@@ -659,7 +666,7 @@ function render(b){
      selector.onchange=()=>{pack=Number(selector.value);content.find(e=>e.tagName==='STRONG').textContent=formatPrice(item.price*pack);};
      label.append(selector);content.push(label);
    }
-   content.push(step,button('Comprar · agregar al carrito',()=>{const units=(basket.get(item)||0)+quantity*pack;if(pickupStore&&units>100){step.after(node('p','Máximo 100 unidades por producto.'));return;}basket.set(item,units);saveBasket();document.querySelector('#details').close();updateFooter();},'cta'));
+   content.push(step,button('Comprar · agregar al carrito',()=>{const units=(basket.get(item)||0)+quantity*pack;if(!validUnits(units)){step.after(node('p','Máximo 100 unidades por producto.'));return;}basket.set(item,units);saveBasket();document.querySelector('#details').close();updateFooter();},'cta'));
    modal(item.name,content);
  }
  function drawProducts(category){
@@ -681,6 +688,7 @@ function render(b){
      detail.append(body);
      const add=button(deli?'+':'Comprar',()=>{
        if(pickupStore){openProduct(item);return;}
+       if(!validUnits((basket.get(item)||0)+1)){modal('Carrito',[node('p','Máximo 100 unidades por producto.')]);return;}
        basket.set(item,(basket.get(item)||0)+1);saveBasket();
        updateFooter();
      },'product-add');
