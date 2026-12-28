@@ -42,3 +42,40 @@ test('Se rechazan cantidades, totales y negocios duplicados antes del pago',asyn
  await assert.rejects(pay(api,[group('a')],999));
  assert.equal(calls.length,0);
 });
+
+test('Un pago de otra tienda no reemplaza un recibo pendiente del mismo país',async()=>{
+ const {api,pay,calls,storage}=fixture();
+ await assert.rejects(pay(async(...args)=>{await api(...args);throw Error('offline')},[group('a')],100));
+ (await pay(api,[group('b')],100)).finish();
+ assert.equal(storage.size,1);
+ const recovered=await pay(api,[group('a')],100);
+ assert.equal(calls[0],calls[2]);
+ assert.notEqual(calls[1],calls[2]);
+ recovered.finish();
+ assert.equal(storage.size,0);
+});
+
+test('Recupera el recibo anterior sin pedir un cobro y conserva la compatibilidad con Reserva 41',async()=>{
+ const {recoverPayments,hasPending}=await import('../compra.js');
+ const saved=new Map([['anon-reserva:confirmacion:DO',JSON.stringify({signature:JSON.stringify([group('a')]),request_id:'old'})]]);
+ const store={getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v),removeItem:k=>saved.delete(k)};
+ assert.equal(hasPending('DO','a',store),true);
+ const [receipt]=await recoverPayments(async(path,method,body)=>{
+   assert.equal(path,'simulated-catalog/cart/status/');
+   assert.equal(body.request_id,'old');
+   return {confirmed:true,simulated:true,country:'DO',total:100,orders:[{business_id:'a',total:100,receipt:25}]};
+ },'DO',store);
+ receipt.finish();
+ assert.equal(saved.size,0);
+});
+test('Existencias agotadas, pocas, sin seguimiento y límite por producto',async()=>{
+ const {stockText,inStock}=await import('../compra.js');
+ assert.equal(stockText({available_units:0}),'Agotado');
+ assert.equal(stockText({available_units:1}),'Última unidad');
+ assert.equal(stockText({available_units:3}),'Últimas 3 unidades');
+ assert.equal(stockText({available_units:5}),'Disponible');
+ assert.equal(stockText({}),'');
+ assert.equal(inStock({},100),true);
+ assert.equal(inStock({available_units:0},1),false);
+ assert.equal(inStock({available_units:2},3),false);
+});

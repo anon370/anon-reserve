@@ -1,8 +1,8 @@
-import {checkoutProducts,validUnits,maxUnits} from './compra.js?v=reserva41';
+import {checkoutProducts,inStock,stockLimit,stockText,hasPending} from './compra.js?v=reserva42';
 import {productKeys,baskets,badge} from './cesta.js?v=reserva36';
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 import {rentalSection} from './alquileres.js?v=reserva35';
-import {tableCart} from './mesas.js?v=reserva35';
+import {tableCart} from './mesas.js?v=reserva42';
 import {categoryPhoto, money} from "./servicio-visual.js?v=reserva20";
 import {bookingRatingForm, ratingForm} from './valoraciones.js?v=resenas-negocios';
 const base='https://octopus-app-wmb69.ondigitalocean.app/api/plataforma/';
@@ -512,14 +512,22 @@ function render(b){
        const receipt=result?result.orders[0]:await api('simulated-catalog/'+b.id+'/checkout/','POST',{items,request_id:requestId,...delivery});
        if(!receipt.simulated)throw Error('Revisa la confirmación del pago.');
        if(!shared)sessionStorage.removeItem(attemptKey);
-       if(fromCart){basket.clear();saveBasket();updateFooter();result?.finish();}
+       if(fromCart){
+         for(const [item,qty] of basket)if(Number.isSafeInteger(item.available_units))
+           item.available_units=Math.max(0,item.available_units-qty);
+         basket.clear();saveBasket();updateFooter();result?.finish();drawProducts(currentCategory);
+       }
        const receiptLines=[node('strong','Pedido AN-'+receipt.receipt),node('p',b.name),node('p','Pago registrado · '+formatPrice(receipt.total/100))];
        if(['bar','restaurante','bar_restaurante','bebidas','ferreteria'].includes(b.category)){
          const tracking=node('a','Seguir mi pedido','cta');tracking.href='./citas.html?vista=pedidos&pedido='+encodeURIComponent(receipt.receipt);receiptLines.push(tracking);
        }
        if(barber||salonBooking||pro)modal('Recibo simulado',receiptLines);
        else orderSummary('Recibo simulado',[receiptLines[0],orderAmount('Pago registrado',formatPrice(receipt.total/100)),...receiptLines.slice(3)]);
-     } catch(error){pay.after(node('p',error.message));pay.disabled=false;}
+     } catch(error){
+       if(shared){
+         pay.after(node('p',error.message),button('Revisar pago y existencias',()=>location.assign('./carrito.html'),'pill'));
+       }else{pay.after(node('p',error.message));pay.disabled=false;}
+     }
    },'cta');
    if(pickupStore){const form=node('div');form.append(node('strong','Recoger en tienda'),node('p',fullAddress||b.name),pay);return form;}
    return pay;
@@ -542,6 +550,7 @@ function render(b){
      else allPriced=false;
      const line=node('article');
      line.append(node('strong',quantity+' × '+item.name),node('p',priced?formatPrice(cents/100):"Precio por consultar"));
+     if(!inStock(item,quantity))line.append(node('strong',stockLimit(item)?'Solo quedan '+stockLimit(item):'Agotado'));
      if(clothing){
        const label=[item.color,item.size && 'Talla '+item.size].filter(Boolean).join(' · ');
        if(label)line.append(node('p',label));
@@ -561,10 +570,14 @@ function render(b){
    const classic=barber||salonBooking||pro;
    if(classic)lines.push(node('strong',totalLabel));
    else lines.push(orderAmount(allPriced?'Total':'Total por confirmar',allPriced?total:''));
-   if(b.simulated_catalog_payments && allPriced && [...basket.keys()].every(i=>i.simulation_key))
+   if([...basket].every(([item,q])=>inStock(item,q)) && b.simulated_catalog_payments && allPriced && [...basket.keys()].every(i=>i.simulation_key))
      lines.push(simulatedPurchase([...basket].map(([item,quantity])=>({key:item.simulation_key,quantity})),true,totalCents));
    else if(pickupStore)lines.push(node('p','Recoger en tienda · '+(b.address || b.name)));
    if(!classic)lines.push(button('Seguir comprando',()=>document.querySelector('#details').close(),'more'));
+   if(!classic && hasPending(b.country,b.id)){
+     foot.append(button('Revisar pago pendiente',()=>location.assign('./carrito.html'),'cta product-order'));
+     return;
+   }
    if(!classic && baskets().length>1){
      foot.append(button('Ver carrito de todos los negocios',()=>location.assign('./carrito.html'),'cta product-order'));
      return;
@@ -605,6 +618,40 @@ function render(b){
    productPanel.append(search);
  }
  productPanel.append(filters,grid);
+ function stockControls(content,item,existing,initial,label,action,submit){
+   const room=()=>Math.max(0,stockLimit(item)-existing());
+   let pack=1,quantity=Math.max(1,Math.min(initial,room()));
+   const count=node('span'),step=node('div',null,'store-step');
+   const minus=button('−',()=>{quantity--;sync();});
+   const plus=button('+',()=>{quantity++;sync();});
+   step.append(node('span',label),minus,count,plus);
+   const hint=node('p');
+   hint.setAttribute('role','status');
+   const save=button(action,()=>{
+     const units=existing()+quantity*pack;
+     if(!inStock(item,units)){sync();return;}
+     submit(units);
+   },'cta');
+   function sync(){
+     const limit=Math.floor(room()/pack);
+     quantity=Math.max(1,Math.min(quantity,limit));
+     count.textContent=quantity;
+     minus.disabled=quantity<=1;
+     plus.disabled=quantity>=limit;
+     save.disabled=!limit;
+     hint.textContent=!stockLimit(item)?'Agotado':!room()?'Ya tienes el máximo en el carrito.':stockText(item);
+     hint.hidden=!hint.textContent;
+   }
+   if(b.category==='bebidas'){
+     const presentation=node('label','Presentación '),selector=node('select');
+     for(const [size,text] of [[1,'Unidad'],[6,'Paquete de 6'],[24,'Caja de 24']]){
+       const option=new Option(text,size);option.disabled=size>room();selector.add(option);
+     }
+     selector.onchange=()=>{pack=Number(selector.value);content.find(e=>e.tagName==='STRONG').textContent=formatPrice(item.price*pack);sync();};
+     presentation.append(selector);content.push(presentation);
+   }
+   sync();content.push(hint,step,save);
+ }
  function openClothing(original, editing=false){
    const variants=models.get(modelKey(original));
    let chosen=original, quantity=editing?basket.get(original):1;
@@ -635,17 +682,14 @@ function render(b){
        guide.append(node('summary','Guía de tallas'),node('p',chosen.sizeGuide));
        content.push(guide);
      }
-     const count=node('span',quantity), step=node('div',null,'store-step');
-     step.append(node('span','Cantidad'),button('−',()=>{quantity=Math.max(1,quantity-1);count.textContent=quantity;}),count,button('+',()=>{quantity=Math.min(maxUnits,quantity+1);count.textContent=quantity;}));
-     content.push(step,button(editing?'Guardar selección':'Agregar al carrito',()=>{
-       const existing=editing&&chosen===original?0:basket.get(chosen)||0;
-       if(!validUnits(existing+quantity)){count.textContent='Máximo '+maxUnits;return;}
-       if(editing)basket.delete(original);
-       basket.set(chosen,(basket.get(chosen)||0)+quantity);
-       saveBasket();updateFooter();
-       if(editing)foot.querySelector('.product-order').click();
-       else document.querySelector('#details').close();
-     },'cta'));
+     stockControls(content,chosen,()=>editing&&chosen===original?0:basket.get(chosen)||0,quantity,
+       'Cantidad',editing?'Guardar selección':'Agregar al carrito',units=>{
+         if(editing)basket.delete(original);
+         basket.set(chosen,units);
+         saveBasket();updateFooter();
+         if(editing)foot.querySelector('.product-order').click();
+         else document.querySelector('#details').close();
+       });
      modal(chosen.name,content);
    }
    show();
@@ -656,24 +700,17 @@ function render(b){
    content.push(node('strong',formatPrice(item.price)+((deli || b.category==='ferreteria') && item.unit?' / '+item.unit:'')));
 
    if(item.description)content.push(node('p',item.description));
-   let quantity=1;
-   const count=node('span','1'),step=node('div',null,'store-step');
-   step.append(node('span',(deli || b.category==='ferreteria') && item.unit?'Cantidad ('+item.unit+')':'Cantidad'),button('−',()=>{quantity=Math.max(1,quantity-1);count.textContent=quantity;}),count,button('+',()=>{quantity=Math.min(maxUnits,quantity+1);count.textContent=quantity;}));
-   let pack=1;
-   if(b.category==='bebidas'){
-     const label=node('label','Presentación '),selector=node('select');
-     for(const [size,text] of [[1,'Unidad'],[6,'Paquete de 6'],[24,'Caja de 24']])selector.add(new Option(text,size));
-     selector.onchange=()=>{pack=Number(selector.value);content.find(e=>e.tagName==='STRONG').textContent=formatPrice(item.price*pack);};
-     label.append(selector);content.push(label);
-   }
-   content.push(step,button('Comprar · agregar al carrito',()=>{const units=(basket.get(item)||0)+quantity*pack;if(!validUnits(units)){step.after(node('p','Máximo 100 unidades por producto.'));return;}basket.set(item,units);saveBasket();document.querySelector('#details').close();updateFooter();},'cta'));
+   const label=(deli || b.category==='ferreteria') && item.unit?'Cantidad ('+item.unit+')':'Cantidad';
+   stockControls(content,item,()=>basket.get(item)||0,1,label,'Comprar · agregar al carrito',units=>{
+     basket.set(item,units);saveBasket();document.querySelector('#details').close();updateFooter();
+   });
    modal(item.name,content);
  }
  function drawProducts(category){
    currentCategory=category;
    grid.replaceChildren();
    for(const control of filters.children)control.setAttribute('aria-pressed',String(control.dataset.category===category));
-   const visible=clothing?Array.from(models.values(),variants=>variants[0]):catalog;
+   const visible=clothing?Array.from(models.values(),variants=>variants.find(v=>stockLimit(v)>0)||variants[0]):catalog;
    for(const item of visible){
      if(category && categoryKey(categoryOf(item))!==categoryKey(category))continue;
      if(shop && !item.name.toLocaleLowerCase().includes(search.value.trim().toLocaleLowerCase()))continue;
@@ -683,16 +720,20 @@ function render(b){
      if(photo){photo.alt=item.name;photo.decoding='async';detail.append(photo);}
      const body=node('span',null,'tile-text');
      body.append(node('strong',item.name),node('small',formatPrice(item.price)+(!clothing && item.unit?' / '+item.unit:'')));
+     if(stockText(item))body.append(node('strong',stockText(item),'stock-state'));
+     detail.disabled=stockLimit(item)===0;
      if(dining && categoryOf(item)==='Plato del día' && item.description)
        body.append(node('small',item.description));
      detail.append(body);
      const add=button(deli?'+':'Comprar',()=>{
        if(pickupStore){openProduct(item);return;}
-       if(!validUnits((basket.get(item)||0)+1)){modal('Carrito',[node('p','Máximo 100 unidades por producto.')]);return;}
+       if(!inStock(item,(basket.get(item)||0)+1)){modal('Carrito',[node('p','Ya tienes el máximo disponible en el carrito.')]);return;}
        basket.set(item,(basket.get(item)||0)+1);saveBasket();
        updateFooter();
      },'product-add');
-     add.setAttribute('aria-label','Agregar '+item.name+' al carrito');
+     add.disabled=stockLimit(item)===0;
+     if(add.disabled)add.textContent='Agotado';
+     add.setAttribute('aria-label',add.disabled?item.name+' agotado':'Agregar '+item.name+' al carrito');
      tile.append(detail);if(!clothing)tile.append(add);grid.append(tile);
    }
    if(shop && !grid.childElementCount)grid.append(node('p','No hay productos que coincidan con tu búsqueda.'));

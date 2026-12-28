@@ -1,3 +1,4 @@
+import {inStock} from './compra.js?v=reserva42';
 import {money} from './servicio-visual.js';
 
 export function tableCart({business:b, panel, foot, basket, saveBasket, read, modal, summary, node, button, img, chooseTables, seeProducts}) {
@@ -113,6 +114,7 @@ export function tableCart({business:b, panel, foot, basket, saveBasket, read, mo
       if(photo)row.append(photo);
       const desc=node('div');
       desc.append(node('strong',qty+' × '+item.name),button('Quitar',()=>{basket.delete(item);saveBasket();checkout();updateFooter();},'order-link'));
+      if(!inStock(item,qty))desc.append(node('small',item.available_units?'Cantidad no disponible':'Agotado'));
       row.append(desc,node('strong',hasPrice(item)?money(Number(item.price)*qty,b.country):'Precio por consultar'));
       lines.push(row);
     }
@@ -164,6 +166,9 @@ export function tableCart({business:b, panel, foot, basket, saveBasket, read, mo
     },'cta');
     if(due && !b.test_checkout){confirm.disabled=true;message.textContent='El pago en línea todavía no está disponible en este negocio.';}
     if(!priced){confirm.disabled=true;message.textContent='Quita los productos con precio por consultar para continuar.';}
+    if([...basket].some(([item,qty])=>!inStock(item,qty))){
+      confirm.disabled=true;message.textContent='Quita los productos sin disponibilidad para continuar.';
+    }
     lines.push(message,confirm);
     const photoIndex=pick.photo_key?(b.table_photo_keys||[]).indexOf(pick.photo_key):-1;
     summary('Tu reserva',lines,b.business_photos?.[photoIndex]?.src);

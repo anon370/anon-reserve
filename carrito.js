@@ -1,4 +1,4 @@
-import {checkoutProducts,validUnits,maxStores,maxLines} from './compra.js?v=reserva41';
+import {checkoutProducts,validUnits,maxStores,maxLines,inStock,stockText,stockLimit,hasPending,recoverPayments,sameGroup} from './compra.js?v=reserva42';
 import {baskets,productKeys} from './cesta.js?v=reserva36';
 
 const base='https://octopus-app-wmb69.ondigitalocean.app/api/plataforma/';
@@ -43,6 +43,11 @@ async function load(c){
    });
  }catch{c.error=true}
 }
+function finishReview(c){
+ for(const result of c.recovered||[]){
+   if(!carts.some(shop=>shop.review&&shop.recovered?.includes(result)))result.finish();
+ }
+}
 function change(c,key,n){
  const rows=new Map(c.rows);
  if(key===null)rows.clear();
@@ -53,6 +58,7 @@ function change(c,key,n){
    else sessionStorage.removeItem(c.key);
  }catch{status.textContent='No se pudo guardar el cambio.';return}
  c.rows=rows;
+ if(!rows.size){c.review=false;finishReview(c);}
  if(c.lines)c.lines=c.lines.filter(l=>rows.has(l.key)).map(l=>({...l,quantity:rows.get(l.key)}));
  render();
 }
@@ -74,23 +80,25 @@ function card(c){
      const img=el('img');img.alt='';img.referrerPolicy='no-referrer';img.src=item.photo;img.onerror=()=>img.remove();row.append(img);
    }
    info.append(el('strong',item?.name||'Producto no disponible'));
+   if(stockText(item))info.append(el('small',stockText(item)));
+   if(l.valid&&!inStock(item,q)&&stockLimit(item))info.append(el('strong','Reduce la cantidad a '+stockLimit(item)+' o menos.'));
    const controls=el('div',null,'controls');
    if(l.valid){
      info.append(el('small',[item.color,item.size,price(c.country,l.unit)+' c/u'].filter(Boolean).join(' · ')));
      for(const [sign,delta,label] of [['−',-1,'Restar'],['+',1,'Sumar']]){
        const b=button(sign,()=>change(c,key,q+delta));
        b.setAttribute('aria-label',label+' una unidad de '+item.name);
-       b.disabled=!validUnits(q+delta);
+       b.disabled=delta>0?!inStock(item,q+delta):q<=1||!stockLimit(item);
        controls.append(b);
        if(delta===-1)controls.append(el('span',q));
      }
    }else info.append(el('small','Quita este artículo y revisa el catálogo.'));
    controls.append(button('Quitar',()=>change(c,key,0),'remove'));
    info.append(controls);row.append(info);
-   if(l.valid)row.append(el('b',price(c.country,q*l.unit)));
+   if(l.valid&&inStock(item,q))row.append(el('b',price(c.country,q*l.unit)));
    box.append(row);
  }
- if(c.lines.every(l=>l.valid)){
+ if(c.lines.every(l=>l.valid&&inStock(l.item,l.quantity))){
    const sum=el('div','Subtotal','sum');sum.append(el('strong',price(c.country,subtotal(c))));box.append(sum);
  }
  return box;
@@ -107,8 +115,18 @@ function render(){
  if(countries.length>1&&!orders.some(c=>c.error))shops.append(el('p','Los pesos y los dólares se pagan por separado.'));
  for(const c of active)shops.append(card(c));
  if(!orders.length)return;
+ if(orders.some(c=>c.review)){
+   for(const c of orders.filter(c=>c.review)){
+     const row=el('p','Ya hay un pago confirmado en '+c.name+'. ');
+     row.append(button('Confirmo que este es otro pedido',()=>{c.review=false;finishReview(c);render()}),
+       button('Quitar pedido',()=>change(c,null,0),'remove'));
+     status.append(row);
+   }
+   footer.hidden=false;
+   return;
+ }
  footer.hidden=false;
- if(orders.some(c=>c.error||c.lines.some(l=>!l.valid))){status.textContent='Revisa los artículos pendientes antes de pagar.';return}
+ if(orders.some(c=>c.error||c.lines.some(l=>!l.valid||!inStock(l.item,l.quantity)))){status.textContent='Revisa los artículos pendientes antes de pagar.';return}
  for(const country of countries){
    const group=orders.filter(c=>c.country===country);
    const total=group.reduce((sum,c)=>sum+subtotal(c),0);
@@ -116,6 +134,41 @@ function render(){
      status.textContent='Por moneda se admiten hasta 20 negocios y 100 productos distintos.';continue;
    }
    pay.append(button('Pagar '+price(country,total)+' · Simulado',()=>confirmCart(country,group,total),'primary'));
+ }
+}
+function toGroup(c){
+ return {business_id:c.id,quoted:subtotal(c),items:c.lines.map(l=>({key:l.item.simulation_key,quantity:l.quantity}))};
+}
+async function reconcile(){
+ const countries=[...new Set(carts.filter(c=>c.country&&hasPending(c.country,c.id)).map(c=>c.country))];
+ if(!countries.length)return;
+ const {api}=await import('https://octopus-app-wmb69.ondigitalocean.app/api/plataforma/ui/mercado.js');
+ if(!(await api('auth/session/')).authenticated)throw Error();
+ for(const country of countries){
+   for(const result of await recoverPayments(api,country)){
+     const box=el('article');
+     box.append(el('h2','Pago simulado ya confirmado'),el('p','Total pagado · '+price(country,result.total)));
+     for(const g of result.groups){
+       const c=carts.find(c=>c.id===g.business_id);
+       const order=result.orders.find(o=>o.business_id===g.business_id);
+       box.append(el('p',(c?.name||'Pedido')+' · '+price(country,order.total)+' · Recibo #'+order.receipt));
+       if(!c?.rows.size)continue;
+       if(c.lines?.every(l=>l.valid)&&sameGroup(g,toGroup(c))){
+         sessionStorage.removeItem(c.key);c.rows.clear();
+       }else{
+         c.review=true;
+         box.append(el('strong','Este carrito cambió. Revisa lo que ya pagaste antes de hacer otra compra.'));
+       }
+     }
+     receipts.append(box);
+     if(!result.groups.some(g=>carts.some(c=>c.id===g.business_id&&c.review)))result.finish();
+     else {
+       for(const g of result.groups){
+         const c=carts.find(c=>c.id===g.business_id&&c.review);
+         if(c)(c.recovered??=[]).push(result);
+       }
+     }
+   }
  }
 }
 async function confirmCart(country,group,total){
@@ -127,7 +180,7 @@ async function confirmCart(country,group,total){
    if(!(await api('auth/session/')).authenticated){
      status.replaceChildren(link('Inicia sesión y vuelve al carrito','./citas.html?vista=perfil'));return;
    }
-   const groups=group.map(c=>({business_id:c.id,quoted:subtotal(c),items:c.lines.map(l=>({key:l.item.simulation_key,quantity:l.quantity}))}));
+   const groups=group.map(toGroup);
    const result=await checkoutProducts(api,country,groups,total);
    const box=el('article');
    box.append(el('h2','Pago simulado confirmado'),el('p','Total pagado · '+price(country,total)));
@@ -139,8 +192,12 @@ async function confirmCart(country,group,total){
    result.finish();
    receipts.append(box);render();scrollTo(0,0);
  }catch{
-   status.replaceChildren('No pudimos confirmar la compra. Conservamos tu carrito. ',link('Actualizar precios','./carrito.html'));
+   pay.replaceChildren();
+   status.replaceChildren('Conservamos tu carrito. ',link('Revisar pago y existencias','./carrito.html'));
  }finally{footer.inert=shops.inert=false}
 }
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
-Promise.all(carts.map(load)).then(render);
+Promise.all(carts.map(load)).then(reconcile).then(render).catch(()=>{
+ shops.replaceChildren(el('p','Hay un pago pendiente de verificar. Conservamos tu carrito.'),
+   link('Iniciar sesión','./citas.html?vista=perfil'),button('Volver a comprobar',()=>location.reload()));
+});

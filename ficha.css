@@ -410,3 +410,11 @@ body:not(.clothing-store):not(.deli-store) #profile .product-preview img{flex:no
 .clothing-store .product-preview img + .tile-text::after { content: none; }
 .clothing-store .product-preview img + .tile-text strong { font-size: clamp(.8rem, 3.5vw, .95rem); }
 .clothing-store .product-preview img + .tile-text small { font-size: clamp(.84rem, 3.65vw, 1rem); }
+
+/* Inventory is shown only for tracked catalog items. */
+.product-card .product-preview:disabled { opacity:1; cursor:default; }
+.product-card .product-preview:disabled .tile-text::after { content:none; }
+.product-card .product-add:disabled { display:none; }
+.product-card .tile-text .stock-state { display:block; font-size:.82rem; line-height:1.35; margin-top:3px; }
+.product-card .product-preview:disabled .stock-state { font-weight:700; }
+.store-step button:disabled { opacity:.45; cursor:default; }
