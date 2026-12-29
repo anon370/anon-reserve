@@ -1,3 +1,4 @@
+import {toCents,depositCents} from './catalogo-visual.js?v=reserva43';
 import {inStock} from './compra.js?v=reserva42';
 import {money} from './servicio-visual.js';
 
@@ -20,13 +21,13 @@ export function tableCart({business:b, panel, foot, basket, saveBasket, read, mo
   }
   const hasPrice=item=>item.price!=null && item.price!=="" && Number.isFinite(Number(item.price));
   function sums(){
-    const base=Math.round(Number(pick?.price||0)*100);
+    const base=toCents(pick?.price||0);
     const percent=b.deposit_percent||0;
-    const minimum=Math.floor((base*percent+50)/100);
+    const minimum=depositCents(base,percent);
     const choices=b.allow_full_payment && b.test_checkout && minimum>0 && minimum<base;
     const full=Boolean(choices && saved.full && saved.group===pick.id);
     const deposit=full?base:minimum;
-    const products=[...basket].reduce((sum,[item,qty])=>sum+Math.round(Number(item.price)*100)*qty,0);
+    const products=[...basket].reduce((sum,[item,qty])=>sum+toCents(item.price)*qty,0);
     const priced=[...basket.keys()].every(hasPrice);
     return {minimum,choices,full,priced,base,percent,deposit,products,due:deposit+products};
   }

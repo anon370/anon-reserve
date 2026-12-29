@@ -1,3 +1,5 @@
+import {money} from './servicio-visual.js?v=reserva20';
+import {img,loadDemoPhotos,toCents} from './catalogo-visual.js?v=reserva43';
 import {checkoutProducts,validUnits,maxStores,maxLines,inStock,stockText,stockLimit,hasPending,recoverPayments,sameGroup} from './compra.js?v=reserva42';
 import {baskets,productKeys} from './cesta.js?v=reserva36';
 
@@ -6,7 +8,7 @@ const shops=document.querySelector('#shops'),footer=document.querySelector('foot
 const status=document.querySelector('#status'),pay=document.querySelector('#pay');
 const receipts=document.querySelector('#receipts');
 const carts=baskets();
-const price=(country,cents)=>(country==='US'?'US$':'RD$')+(cents/100).toLocaleString('en-US',{maximumFractionDigits:2});
+const price=(country,cents)=>money(cents/100,country);
 const subtotal=c=>c.lines.reduce((sum,l)=>sum+l.unit*l.quantity,0);
 function el(tag,text,cls){
  const n=document.createElement(tag);
@@ -25,9 +27,7 @@ async function load(c){
    const res=await fetch(base+'catalog/'+encodeURIComponent(c.id)+'/',{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(15000)});
    if(!res.ok)throw Error();
    const b=await res.json();
-   if(b.category==='ropa'&&b.name==='DEMO · Urban Style Boutique'){
-     try{(await import('./fotos-boutique.js?v=reserva38')).demoPhotos(b)}catch{}
-   }
+   await loadDemoPhotos(b);
    if(b.id!==c.id||!['US','DO'].includes(b.country))throw Error();
    c.name=b.name;c.country=b.country;c.category=b.category;
    if(['barberia','salon','mixto'].includes(b.category)||!b.simulated_catalog_payments||
@@ -37,7 +37,7 @@ async function load(c){
    const menu=new Map();
    for(const [item,key] of productKeys([...(b.products||[]),...(b.listing?.drinks||[])],b.category==='ropa'))menu.set(key,item);
    c.lines=Array.from(c.rows,([key,quantity])=>{
-     const item=menu.get(key),unit=Math.round(Number(item?.price)*100);
+     const item=menu.get(key),unit=toCents(item?.price);
      const valid=item?.simulation_key&&Number.isSafeInteger(unit)&&unit>0&&validUnits(quantity);
      return {key,quantity,item,unit,valid};
    });
@@ -76,9 +76,8 @@ function card(c){
  for(const l of c.lines){
    const row=el('div',null,'row'),info=el('div',null,'info');
    const {item,quantity:q,key}=l;
-   if(item?.photo&&/^(https:\/\/|data:image\/jpeg;base64,)/i.test(item.photo)){
-     const img=el('img');img.alt='';img.referrerPolicy='no-referrer';img.src=item.photo;img.onerror=()=>img.remove();row.append(img);
-   }
+   const photo=img(item?.photo);
+   if(photo)row.append(photo);
    info.append(el('strong',item?.name||'Producto no disponible'));
    if(stockText(item))info.append(el('small',stockText(item)));
    if(l.valid&&!inStock(item,q)&&stockLimit(item))info.append(el('strong','Reduce la cantidad a '+stockLimit(item)+' o menos.'));

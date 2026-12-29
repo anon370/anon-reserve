@@ -1,3 +1,4 @@
+import {img,serviceQuote,toCents,depositCents} from './catalogo-visual.js?v=reserva43';
 import {configurarAvisos, reanudarAvisos} from './avisos-cliente.js?v=reserva23';
 import {bookingRatingForm} from './valoraciones.js?v=resenas-negocios';
 import {categoryPhoto, money} from './servicio-visual.js?v=reserva20';
@@ -218,9 +219,9 @@ function payingFull() {
 
 function paymentSummary() {
   const service = getService();
-  const total = Math.round(Number(service?.price || 0)*100);
+  const total = toCents(service?.price || 0);
   const percent = Number(business.deposit_percent ?? 100);
-  const deposit = Math.floor((total*percent+50)/100);
+  const deposit = depositCents(total,percent);
   const format = cents => money(cents/100, business.country);
   const choices = business.allow_full_payment && business.test_checkout && deposit > 0 && deposit < total;
   el('payment-choice').hidden = !choices;
@@ -268,9 +269,9 @@ function fillCard() {
   const price = money(service.price, business.country);
   el('total').textContent = price;
   if ((business.deposit_percent || (business.deposit_percent==null && business.test_checkout && business.id===pilotBusiness)) && Number(service.price)>0) {
-    const total=Math.round(Number(service.price)*100);
+    const total=toCents(service.price);
     const percent=business.deposit_percent ?? 100;
-    const due=Math.floor((total*percent+50)/100);
+    const due=depositCents(total,percent);
     el('total').textContent='Total '+price+' · Pendiente en el local '+money((total-due)/100,business.country);
     el('confirmar').textContent='Pagar '+percent+' % · '+money(due/100,business.country)+(business.test_checkout?' (prueba)':' · pago pendiente de habilitar');
   }
@@ -425,22 +426,19 @@ function isSalon(){
 function businessReview(data){
   const dialog=el('business-review'),service=getService();
   const person=business.resources.find(r=>r.id===data.resource_id);
-  const price=Math.round(Number(service.price||0)*100);
-  const percent=data.payment_choice==='full'?100:Number(data.quoted_percent||0);
-  const due=Math.floor((price*percent+50)/100);
+  const {total:price,due,balance}=serviceQuote(service.price,data);
   const format=n=>money(n/100,business.country);
   const hero=el('business-cover');
   hero.replaceChildren();
   const src=business.profile_photo||business.business_photos?.[0]?.src||business.photo||service.photo;
-  if(src && /^(https:\/\/|data:image\/jpeg;base64,)/i.test(src)){
-    const photo=document.createElement('img');photo.alt='';photo.onerror=()=>photo.remove();photo.src=src;hero.append(photo);
-  }
+  const photo=img(src);
+  if(photo)hero.append(photo);
   hero.append(node('strong',business.name));
   el('business-service').textContent=[service.name,person?.name].filter(Boolean).join(' · ');
   el('business-time').textContent=whenLabel(data.start);
   el('business-price').textContent=format(price);
   el('business-now').textContent=format(due);
-  el('business-balance').textContent=format(price-due);
+  el('business-balance').textContent=format(balance);
   el('business-change').onclick=()=>dialog.close();
   el('business-close').onclick=()=>dialog.close();
   el('business-confirm').textContent=due?'Continuar al pago de prueba':'Confirmar reserva';
@@ -451,9 +449,7 @@ function businessReview(data){
 function salonReview(data){
   const service=getService();
   const person=business.resources.find(row=>row.id===data.resource_id);
-  const total=Math.round(Number(service.price)*100);
-  const percent=data.payment_choice === 'full' ? 100 : Number(data.quoted_percent||0);
-  const due=Math.round(total*percent/100);
+  const {total,percent,due,balance}=serviceQuote(service.price,data);
   const format=cents=>money(cents/100,business.country);
   const date=dayLabel(data.start);
   const end=slots.find(slot=>slot.start===data.start)?.end;
@@ -461,9 +457,10 @@ function salonReview(data){
   lines.replaceChildren(node('strong',business.name),node('p',service.name+' con '+person.name),
     node('p',date),node('p',timeLabel(data.start)+(end?' – '+timeLabel(end):'')),
     node('p','Total del servicio · '+format(total)),node('p',(percent===100?'Pago completo':'Anticipo ('+percent+' %)')+' · '+format(due)),
-    node('strong','Saldo en el salón · '+format(total-due)));
+    node('strong','Saldo en el salón · '+format(balance)));
   const cover=business.profile_photo||business.business_photos?.[0]?.src;
-  if(cover){const image=node('img');image.alt='';image.src=cover;lines.prepend(image);}
+  const image=img(cover);
+  if(image)lines.prepend(image);
   const dialog=el('salon-review');
   el('review-back').onclick=()=>dialog.close();
   el('review-submit').textContent=due?'Continuar al pago de '+format(due):'Confirmar cita';
@@ -503,7 +500,7 @@ async function submitBooking(data){
   notice('Registrando tu cita…');
   try {
     const booking = await api('bookings/', 'POST', {...data, request_id: retry.id});
-    if ((data.payment_choice==='full' || data.quoted_percent===100) && Number(booking.due_cents)!==Math.round(Number(data.quoted_price)*100)) {
+    if ((data.payment_choice==='full' || data.quoted_percent===100) && Number(booking.due_cents)!==toCents(data.quoted_price)) {
       throw Error('El importe no coincide con el pago completo. Revisa la cita en Mis reservas antes de pagar.');
     }
     retry = null;
