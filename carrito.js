@@ -7,6 +7,11 @@ const base='https://octopus-app-wmb69.ondigitalocean.app/api/plataforma/';
 const shops=document.querySelector('#shops'),footer=document.querySelector('footer');
 const status=document.querySelector('#status'),pay=document.querySelector('#pay');
 const receipts=document.querySelector('#receipts');
+import {bindReceipts} from './recibos.js?v=reserva46';
+bindReceipts(document.querySelector('#history'),async()=>{
+ const {api}=await import('https://octopus-app-wmb69.ondigitalocean.app/api/plataforma/ui/mercado.js');
+ return api('simulated-catalog/cart/receipts/');
+});
 const carts=baskets();
 const price=(country,cents)=>money(cents/100,country);
 const subtotal=c=>c.lines.reduce((sum,l)=>sum+l.unit*l.quantity,0);

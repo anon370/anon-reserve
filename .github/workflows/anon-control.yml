@@ -1,0 +1,29 @@
+name: Control Reserva
+'on':
+  pull_request:
+    branches: ['lanzamiento/mercado-publico']
+  merge_group:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validar:
+    name: ANON-Reserva
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test tests/*.mjs
+      - name: Comprobar versión e integridad
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+        run: python .github/validar.py
