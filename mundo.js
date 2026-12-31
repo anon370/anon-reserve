@@ -57,7 +57,6 @@ header svg,header #brand,h1{filter:drop-shadow(0 0 5px #000)}
 @media(prefers-reduced-motion:reduce){#firmamento i{opacity:.62}}
 header{position:relative}#pop{text-align:left}#pop svg{width:22%;padding:10px}</style><main><header><svg viewBox="0 0 245 60" aria-label="ANON" fill="none" stroke="white" stroke-width="8"><path d="M5 51 30 9 55 51M68 53V9L112 50V5M193 53V9L238 50V5"/><circle cx="153" cy="29" r="23"/><path d="M121 60 175 0 184 0Z" stroke="black" stroke-width="4" fill="white"/><path d="M119 60 174 2 185 0Z" stroke="none" fill="white"/></svg><div id="brand">RESERVA</div></header>
 <div id="sphere"><canvas width="1080" height="1080" tabindex="0" aria-label="Gira el globo y selecciona una categoría"></canvas><div id="pins"></div><button id="reset" hidden>← Ver mundo</button><div id="note" role="status" hidden></div><div id="pop" aria-live="polite" hidden></div></div>
-<section><h1>Tu mundo en ANON</h1></section>
 <footer><button class="primary">Explorar negocios</button><button>Crear cuenta</button><button>Iniciar sesión</button></footer></main>
 `
 const $=x=>root.querySelector(x),canvas=$('canvas'),c=canvas.getContext('2d')
